@@ -13,7 +13,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: 'Smart Hall Pass',
   description: 'Classroom check-in / hall pass tracker',
-  manifest: '/manifest.webmanifest',
+  manifest: '/api/manifest',
   appleWebApp: { capable: true, title: 'Smart Hall Pass', statusBarStyle: 'default' },
 }
 
