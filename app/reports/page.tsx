@@ -131,6 +131,8 @@ export default function ReportsPage() {
       <Rail
         activeKey="reports"
         logoHref={`/${school}`}
+        title="Smart Hall Pass"
+        subtitle="Reports"
         items={[
           { key: 'board', label: 'Board', href: `/${school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
           { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: RI(<><path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" /></>) },

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 export interface RailItem {
   key: string
@@ -10,82 +10,123 @@ export interface RailItem {
   onClick?: () => void
 }
 
-// Shared dark indigo icon rail with a drifting purple aurora and a glowing
-// active pill that glides between icons. Used across the staff + admin pages.
+// Shared dark indigo sidebar. Compact icon rail that expands on hover to reveal
+// labels (desktop); a scrollable icon bar on mobile. A drifting purple aurora
+// and a glowing active pill that glides between items / grows with the rail.
 export default function Rail({
   items,
   activeKey,
   bottom,
   logoHref,
+  title,
+  subtitle,
 }: {
   items: RailItem[]
   activeKey?: string
   bottom?: RailItem[]
   logoHref?: string
+  title?: string
+  subtitle?: string
 }) {
   const railRef = useRef<HTMLElement | null>(null)
   const refs = useRef<Record<string, HTMLElement | null>>({})
+  const rafRef = useRef<number | undefined>(undefined)
   const [pill, setPill] = useState<{ top: number; left: number; w: number; h: number } | null>(null)
+  const [glide, setGlide] = useState(true)
+
+  const compute = useCallback(() => {
+    const el = activeKey ? refs.current[activeKey] : null
+    const rail = railRef.current
+    if (!el || !rail) { setPill(null); return }
+    const r = rail.getBoundingClientRect()
+    const b = el.getBoundingClientRect()
+    setPill({ top: b.top - r.top + rail.scrollTop, left: b.left - r.left + rail.scrollLeft, w: b.width, h: b.height })
+  }, [activeKey])
+
+  // While the rail is expanding/collapsing, follow the active row frame-by-frame
+  // (transition off) so the pill grows with it. Clicks keep the glide transition.
+  const track = useCallback(() => {
+    setGlide(false)
+    const start = performance.now()
+    const loop = () => {
+      compute()
+      if (performance.now() - start < 360) rafRef.current = requestAnimationFrame(loop)
+      else setGlide(true)
+    }
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(loop)
+  }, [compute])
 
   useEffect(() => {
-    const compute = () => {
-      const el = activeKey ? refs.current[activeKey] : null
-      const rail = railRef.current
-      if (!el || !rail) { setPill(null); return }
-      const r = rail.getBoundingClientRect()
-      const b = el.getBoundingClientRect()
-      setPill({ top: b.top - r.top + rail.scrollTop, left: b.left - r.left + rail.scrollLeft, w: b.width, h: b.height })
-    }
+    setGlide(true)
     const id = requestAnimationFrame(compute)
+    const t = setTimeout(compute, 140)
     window.addEventListener('resize', compute)
-    return () => { cancelAnimationFrame(id); window.removeEventListener('resize', compute) }
-  }, [activeKey, items.length])
+    return () => { cancelAnimationFrame(id); clearTimeout(t); window.removeEventListener('resize', compute); if (rafRef.current) cancelAnimationFrame(rafRef.current) }
+  }, [compute, items.length])
 
-  const base = 'relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] transition'
+  const base = 'relative z-10 flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl py-2.5 pl-[28px] pr-4 text-sm font-medium transition-colors'
+  const label = 'hidden md:inline md:opacity-0 md:transition-opacity md:duration-200 md:group-hover/rail:opacity-100'
   const render = (it: RailItem) => {
     const active = it.key === activeKey
-    const cls = `${base} ${active ? 'text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'}`
+    const cls = `${base} ${active ? 'text-white' : 'text-white/65 hover:bg-white/10 hover:text-white'}`
     const setRef = (el: HTMLAnchorElement | HTMLButtonElement | null) => { refs.current[it.key] = el }
+    const inner = (
+      <>
+        <span className="grid h-5 w-5 shrink-0 place-items-center">{it.icon}</span>
+        <span className={label}>{it.label}</span>
+      </>
+    )
     return it.href ? (
-      <a key={it.key} ref={setRef} href={it.href} title={it.label} aria-label={it.label} className={cls}>{it.icon}</a>
+      <a key={it.key} ref={setRef} href={it.href} title={it.label} aria-label={it.label} className={cls}>{inner}</a>
     ) : (
-      <button key={it.key} ref={setRef} onClick={it.onClick} title={it.label} aria-label={it.label} className={cls}>{it.icon}</button>
+      <button key={it.key} ref={setRef} onClick={it.onClick} title={it.label} aria-label={it.label} className={cls}>{inner}</button>
     )
   }
 
-  const logo = (
-    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path d="M22 10 12 5 2 10l10 5 10-5Z" /><path d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
-    </svg>
-  )
-  const logoCls = 'relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#7c6cff] to-[#4a3cc9] text-white shadow-[0_6px_16px_-4px_rgba(74,60,201,.85)] md:mb-2'
+  const logoTile = 'grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] bg-white shadow-[0_6px_16px_-4px_rgba(0,0,0,.45)]'
+  const logoImg = <img src="/logo.png" alt="Wildcats" className="h-8 w-8 object-contain" />
 
   return (
-    <aside ref={railRef} className="relative flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-[linear-gradient(180deg,#221e52,#14112f)] p-2 text-white shadow-[0_18px_40px_-16px_rgba(91,75,230,.5)] md:sticky md:top-0 md:h-screen md:w-[84px] md:flex-col md:gap-1.5 md:self-start md:overflow-hidden md:border-b-0 md:p-3">
-      {/* Drifting purple aurora */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-0 animate-[shp-aurora_9s_ease-in-out_infinite] blur-[6px]"
-        style={{ background: 'radial-gradient(130px 130px at 50% 14%, rgba(140,124,255,.7), transparent 70%), radial-gradient(150px 150px at 40% 86%, rgba(91,75,230,.5), transparent 72%)' }} />
+    <>
+      {/* Desktop spacer reserves the collapsed width; the aside overlays on hover. */}
+      <div className="hidden md:block md:w-[76px] md:shrink-0" aria-hidden />
+      <aside
+        ref={railRef}
+        onMouseEnter={track}
+        onMouseLeave={track}
+        className="group/rail relative flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-[linear-gradient(180deg,#221e52,#14112f)] p-2.5 text-white shadow-[0_18px_40px_-16px_rgba(91,75,230,.5)] md:fixed md:inset-y-0 md:left-0 md:z-40 md:w-[76px] md:flex-col md:items-stretch md:gap-1 md:overflow-hidden md:border-b-0 md:p-3 md:transition-[width] md:duration-300 md:ease-out md:hover:w-[248px] md:hover:shadow-[0_24px_60px_-18px_rgba(20,17,47,.85)]"
+      >
+        {/* Drifting purple aurora */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 animate-[shp-aurora_9s_ease-in-out_infinite] blur-[8px]"
+          style={{ background: 'radial-gradient(220px 180px at 50% 8%, rgba(140,124,255,.6), transparent 70%), radial-gradient(240px 200px at 40% 92%, rgba(91,75,230,.45), transparent 72%)' }} />
 
-      {logoHref ? (
-        <a href={logoHref} aria-label="Home" className={logoCls}>{logo}</a>
-      ) : (
-        <span className={logoCls}>{logo}</span>
-      )}
+        {/* Brand */}
+        <div className="relative z-10 mb-1 flex shrink-0 items-center gap-3 py-1 pl-[18px] pr-4 md:mb-3">
+          {logoHref ? <a href={logoHref} aria-label="Home" className={logoTile}>{logoImg}</a> : <span className={logoTile}>{logoImg}</span>}
+          {(title || subtitle) && (
+            <div className="hidden min-w-0 md:block md:opacity-0 md:transition-opacity md:duration-200 md:group-hover/rail:opacity-100">
+              {title && <div className="truncate text-sm font-semibold leading-tight text-white">{title}</div>}
+              {subtitle && <div className="truncate text-xs text-white/55">{subtitle}</div>}
+            </div>
+          )}
+        </div>
 
-      {/* Glowing active pill */}
-      {pill && (
-        <span aria-hidden className="shp-rail-ind pointer-events-none absolute z-[1]"
-          style={{ top: pill.top, left: pill.left, width: pill.w, height: pill.h, transition: 'top .5s cubic-bezier(.3,1.3,.4,1), left .5s cubic-bezier(.3,1.3,.4,1), width .3s, height .3s' }} />
-      )}
+        {/* Glowing active pill */}
+        {pill && (
+          <span aria-hidden className="shp-rail-ind pointer-events-none absolute z-[1]"
+            style={{ top: pill.top, left: pill.left, width: pill.w, height: pill.h, transition: glide ? 'top .5s cubic-bezier(.3,1.3,.4,1), left .5s cubic-bezier(.3,1.3,.4,1), width .35s ease, height .3s' : 'none' }} />
+        )}
 
-      {items.map(render)}
+        {items.map(render)}
 
-      {bottom && bottom.length > 0 && (
-        <>
-          <div className="hidden md:block md:flex-1" />
-          {bottom.map(render)}
-        </>
-      )}
-    </aside>
+        {bottom && bottom.length > 0 && (
+          <>
+            <div className="hidden md:block md:flex-1" />
+            {bottom.map(render)}
+          </>
+        )}
+      </aside>
+    </>
   )
 }
