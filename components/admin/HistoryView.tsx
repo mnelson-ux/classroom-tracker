@@ -60,7 +60,7 @@ export default function HistoryView({ token, students, school }: Props) {
     a.click(); URL.revokeObjectURL(url)
   }
 
-  const inputCls = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const inputCls = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   return (
     <div>
@@ -68,7 +68,7 @@ export default function HistoryView({ token, students, school }: Props) {
         <h2 className="text-2xl font-bold text-gray-900">History</h2>
         <div className="flex gap-2">
           <button onClick={showToday}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${isToday ? 'bg-purple-800 text-white' : 'border border-purple-200 text-purple-800 hover:bg-purple-50'}`}>
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${isToday ? 'bg-brand text-white' : 'border border-[#c9c2f7] text-brand-ink hover:bg-brand-soft'}`}>
             Today
           </button>
           <button onClick={exportCsv} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50">
@@ -96,7 +96,7 @@ export default function HistoryView({ token, students, school }: Props) {
         </div>
         <div className="flex items-end">
           <button onClick={() => load()} disabled={loading}
-            className="rounded-xl bg-purple-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
             {loading ? 'Loading...' : 'Search'}
           </button>
         </div>

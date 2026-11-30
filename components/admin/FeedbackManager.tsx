@@ -44,7 +44,7 @@ export default function FeedbackManager({ token }: { token: string }) {
         <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
           {(['open', 'all'] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold capitalize transition ${filter === f ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold capitalize transition ${filter === f ? 'bg-white text-brand-ink shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
               {f === 'open' ? `Open (${openCount})` : 'All'}
             </button>
           ))}

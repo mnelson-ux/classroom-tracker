@@ -92,10 +92,10 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
 
       {/* Top info strip */}
       <div className="flex items-center justify-between px-8 pt-8">
-        <div className="rounded-full bg-white/20 px-4 py-2">
+        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md">
           <p className="text-sm font-semibold text-white">{checkout.location}</p>
         </div>
-        <div className="rounded-full bg-white/20 px-4 py-2">
+        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md">
           <p className="text-sm font-semibold text-white">{teacher?.name ?? ''}</p>
         </div>
       </div>
@@ -117,9 +117,9 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
         {/* Big date — readable from across the room */}
         <p className="text-3xl font-bold text-white sm:text-5xl">{today}</p>
 
-        <div className="flex flex-col items-center gap-1">
-          <p className="text-6xl font-bold tabular-nums text-white">{elapsed}</p>
-          <p className="text-base text-white/70">Left at {formatTime(checkout.check_out_time)}</p>
+        <div className="rounded-[28px] border border-white/35 bg-white/15 px-10 py-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.4),0_20px_44px_-18px_rgba(0,0,0,.45)] backdrop-blur-xl">
+          <p className="text-6xl font-bold tabular-nums text-white sm:text-7xl">{elapsed}</p>
+          <p className="mt-1 text-base font-medium text-white/80">Left at {formatTime(checkout.check_out_time)}</p>
         </div>
       </div>
 

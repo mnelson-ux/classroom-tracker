@@ -91,7 +91,7 @@ export default function ReportsPage() {
   if (checking || !auth) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-purple-800" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#5b4be6]" />
       </div>
     )
   }
@@ -127,7 +127,7 @@ export default function ReportsPage() {
               <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
                 {SCHOOLS.map((s) => (
                   <button key={s.id} onClick={() => setSchool(s.id)}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-brand-ink shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
                     {s.label}
                   </button>
                 ))}
@@ -151,7 +151,7 @@ export default function ReportsPage() {
                 key={l}
                 onClick={() => setLoc(l)}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  loc === l ? 'bg-purple-800 text-white shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                  loc === l ? 'bg-brand text-white shadow-sm' : 'text-gray-500 hover:text-gray-900'
                 }`}
               >
                 {l}
@@ -163,16 +163,16 @@ export default function ReportsPage() {
             value={studentSearch}
             onChange={(e) => setStudentSearch(e.target.value)}
             placeholder="Search a student…"
-            className="w-full max-w-xs rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20"
+            className="w-full max-w-xs rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25"
           />
         </div>
 
         {/* Per-student totals across ALL teachers (shown when searching) */}
         {!loading && searching && studentSummaries.map((su) => (
-          <div key={su.student_name} className="mb-6 overflow-x-auto rounded-2xl border border-purple-200 bg-white shadow-sm">
-            <div className="border-b border-purple-100 bg-purple-50 px-4 py-3">
-              <h3 className="font-bold text-purple-900">{su.student_name}</h3>
-              <p className="text-xs text-purple-700">Total across all teachers</p>
+          <div key={su.student_name} className="mb-6 overflow-x-auto rounded-2xl border border-[#c9c2f7] bg-white shadow-sm">
+            <div className="border-b border-[#c9c2f7] bg-brand-soft px-4 py-3">
+              <h3 className="font-bold text-brand-ink">{su.student_name}</h3>
+              <p className="text-xs text-brand-ink">Total across all teachers</p>
             </div>
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200 bg-gray-50">
@@ -194,8 +194,8 @@ export default function ReportsPage() {
                     <Cell stats={su.all} loc={locName} />
                   </tr>
                 ))}
-                <tr className="border-t-2 border-gray-300 bg-purple-50">
-                  <td className="px-4 py-3 font-bold text-purple-900">Total (all locations)</td>
+                <tr className="border-t-2 border-gray-300 bg-brand-soft">
+                  <td className="px-4 py-3 font-bold text-brand-ink">Total (all locations)</td>
                   <Cell stats={su.today} loc="Total" />
                   <Cell stats={su.week} loc="Total" />
                   <Cell stats={su.month} loc="Total" />

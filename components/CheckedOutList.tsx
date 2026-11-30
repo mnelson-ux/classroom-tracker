@@ -41,7 +41,7 @@ export default function CheckedOutList({ checkouts }: { checkouts: Checkout[] })
         <div className="min-w-0">
           <p className="truncate font-semibold text-gray-900">{student?.name ?? 'Unknown'}</p>
           <p className="text-xs text-gray-500">
-            {teacher?.name ?? ''} · <span className="font-semibold text-purple-700">{c.location}</span>
+            {teacher?.name ?? ''} · <span className="font-semibold text-brand-ink">{c.location}</span>
           </p>
         </div>
         <div className="ml-4 shrink-0 text-right">

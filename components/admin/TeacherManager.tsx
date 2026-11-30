@@ -26,8 +26,8 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
   useEffect(() => { setAddSchool(school) }, [school])
 
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
-  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
-  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25'
+  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   const handleAdd = async () => {
     if (!form.name || !form.username || !form.password) { setError('All fields required'); return }
@@ -96,7 +96,7 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
       <h2 className="mb-6 text-2xl font-bold text-gray-900">Teachers</h2>
 
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add New Teacher</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add New Teacher</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <input type="text" placeholder="Display name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} />
           <input type="text" placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className={input} />
@@ -109,20 +109,20 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
             {SCHOOLS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             <option value="both">Both Schools</option>
           </select>
-          <button onClick={handleAdd} disabled={loading} className="rounded-xl bg-purple-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+          <button onClick={handleAdd} disabled={loading} className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
             Add Teacher
           </button>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={form.has_private_bathroom}
             onChange={(e) => setForm({ ...form, has_private_bathroom: e.target.checked })}
-            className="h-4 w-4 rounded border-gray-300 text-purple-800 focus:ring-purple-700" />
+            className="h-4 w-4 rounded border-gray-300 text-brand-ink focus:ring-[#5b4be6]/25" />
           🚻 Private bathroom (not shared — manages its own capacity)
         </label>
         <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={form.is_support}
             onChange={(e) => setForm({ ...form, is_support: e.target.checked })}
-            className="h-4 w-4 rounded border-gray-300 text-purple-800 focus:ring-purple-700" />
+            className="h-4 w-4 rounded border-gray-300 text-brand-ink focus:ring-[#5b4be6]/25" />
           🎧 Support staff (can log in &amp; use tools, but not selectable as a teacher)
         </label>
         {error && <p className="mt-2 text-sm font-medium text-red-500">{error}</p>}
@@ -142,18 +142,18 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
               <tr key={t.id} className={`transition hover:bg-gray-50 ${!t.active ? 'opacity-40' : ''}`}>
                 {editId === t.id ? (
                   <>
-                    <td className="px-4 py-3"><input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" /></td>
-                    <td className="px-4 py-3"><input type="text" value={editForm.username} onChange={(e) => setEditForm({ ...editForm, username: e.target.value })} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" /></td>
+                    <td className="px-4 py-3"><input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" /></td>
+                    <td className="px-4 py-3"><input type="text" value={editForm.username} onChange={(e) => setEditForm({ ...editForm, username: e.target.value })} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" /></td>
                     <td className="px-4 py-3">
                       <select value={editForm.room_id} onChange={(e) => setEditForm({ ...editForm, room_id: e.target.value })} className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-1.5 text-sm text-gray-900 focus:outline-none">
                         <option value="">No room</option>
                         {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                       </select>
                     </td>
-                    <td className="px-4 py-3"><input type="password" placeholder="New password" value={editForm.password} onChange={(e) => setEditForm({ ...editForm, password: e.target.value })} className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" /></td>
+                    <td className="px-4 py-3"><input type="password" placeholder="New password" value={editForm.password} onChange={(e) => setEditForm({ ...editForm, password: e.target.value })} className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" /></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <button onClick={handleSaveEdit} className="rounded-lg bg-purple-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-900">Save</button>
+                        <button onClick={handleSaveEdit} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105">Save</button>
                         <button onClick={() => setEditId(null)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-50">Cancel</button>
                       </div>
                     </td>
@@ -163,7 +163,7 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
                     <td className="px-4 py-3 font-medium text-gray-900">
                       {t.name}
                       {t.school === 'both' && (
-                        <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-700" title="Teaches at both schools">🏫 Both</span>
+                        <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink" title="Teaches at both schools">🏫 Both</span>
                       )}
                       {t.is_support && (
                         <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700" title="Support staff — not a classroom teacher">🎧 Support</span>
@@ -194,11 +194,11 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
                           {t.is_support ? 'Support ✓' : 'Support staff'}
                         </button>
                         <button onClick={() => handleBothToggle(t.id, t.school)}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${t.school === 'both' ? 'border-purple-200 bg-purple-50 text-purple-700' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
+                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${t.school === 'both' ? 'border-[#c9c2f7] bg-brand-soft text-brand-ink' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`}>
                           {t.school === 'both' ? 'Both ✓' : 'Both schools'}
                         </button>
                         {t.school !== 'both' && (
-                          <button onClick={() => handleMove(t.id, t.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-50">→ {schoolLabel(otherSchool)}</button>
+                          <button onClick={() => handleMove(t.id, t.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-soft">→ {schoolLabel(otherSchool)}</button>
                         )}
                         <button onClick={() => handleDelete(t.id, t.name)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
                       </div>

@@ -34,7 +34,7 @@ export default function PinModal({ title, onSubmit, onClose }: Props) {
           value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 5))}
           onKeyDown={e => { if (e.key === 'Enter') handleSubmit(); if (e.key === 'Escape') onClose() }}
           placeholder="•••••"
-          className="mb-2 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-4 text-center text-3xl tracking-widest text-gray-900 placeholder-gray-300 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20" />
+          className="mb-2 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-4 text-center text-3xl tracking-widest text-gray-900 placeholder-gray-300 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25" />
 
         {error && <p className="mb-4 text-center text-sm font-medium text-red-500">{error}</p>}
         {!error && <div className="mb-4" />}
@@ -42,7 +42,7 @@ export default function PinModal({ title, onSubmit, onClose }: Props) {
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
           <button onClick={handleSubmit} disabled={loading || pin.length !== 5}
-            className="flex-1 rounded-xl bg-purple-800 py-3 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40 transition">
+            className="flex-1 rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40 transition">
             {loading ? 'Checking...' : 'Submit'}
           </button>
         </div>

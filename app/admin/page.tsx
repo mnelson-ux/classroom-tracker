@@ -104,7 +104,7 @@ export default function AdminPage() {
   if (checking || !auth) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-purple-800" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#5b4be6]" />
       </div>
     )
   }
@@ -130,25 +130,30 @@ export default function AdminPage() {
         </div>
       )}
       {/* Top bar */}
-      <div className="border-b border-gray-200 bg-white px-6 py-4">
+      <div className="border-b border-white/60 bg-white/70 px-6 py-4 backdrop-blur-lg">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Admin Panel</h1>
-            <p className="text-sm text-gray-500">Logged in as {auth.userName}</p>
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#7c6cff] to-[#4a3cc9] text-white shadow-[0_6px_16px_-4px_rgba(74,60,201,.7)]">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}><path d="M22 10 12 5 2 10l10 5 10-5Z" /><path d="M6 12v5c3 2.5 9 2.5 12 0v-5" /></svg>
+            </span>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-ink">Admin Panel</h1>
+              <p className="text-sm text-muted">Logged in as {auth.userName}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
               {SCHOOLS.map((s) => (
                 <button key={s.id} onClick={() => setSchool(s.id)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
+                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-brand-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
                   {s.label}
                 </button>
               ))}
             </div>
-            <a href={`/${school}`} className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-50">
+            <a href={`/${school}`} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-ink transition hover:bg-gray-50">
               View Site
             </a>
-            <button onClick={handleLogout} className="rounded-full bg-purple-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-900">
+            <button onClick={handleLogout} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-105">
               Log Out
             </button>
           </div>
@@ -157,15 +162,15 @@ export default function AdminPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-6">
         {/* Tab nav */}
-        <div className="mb-8 flex gap-1 rounded-xl bg-white p-1 shadow-sm">
+        <div className="mb-8 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-card">
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition ${
+              className={`flex-1 whitespace-nowrap rounded-lg py-2.5 text-sm font-semibold transition ${
                 tab === t.id
-                  ? 'bg-purple-800 text-white shadow-sm'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {t.label}

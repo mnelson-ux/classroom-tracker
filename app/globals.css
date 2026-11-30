@@ -2,26 +2,145 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ink: #15161d;
+  --muted: #6a7080;
+  --faint: #9aa0ad;
+  --line: #e9ebf1;
+  --brand: #5b4be6;
+  --brand-ink: #4a3cc9;
+  --brand-soft: #ecebfd;
+  --card: #ffffff;
+  --card-sub: #f5f6fa;
+  --good: #16a34a;
+  --good-soft: #e4f6ea;
+  --warn: #d97706;
+  --warn-soft: #fbf0dd;
+  --bad: #e5484d;
+  --bad-soft: #fdeaea;
+  --shadow: 0 1px 2px rgba(20, 22, 40, 0.04), 0 10px 30px -12px rgba(20, 22, 40, 0.14);
+  --shadow-hi: 0 6px 14px rgba(20, 22, 40, 0.08), 0 26px 50px -18px rgba(20, 22, 40, 0.26);
+}
+
 html, body {
   min-height: 100%;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  color: #1d1d1f;
-  /* Soft, airy mesh-gradient wash — subtle purple + gold, mostly light */
+  color: var(--ink);
+  /* Soft indigo/purple mesh wash — the V15 look */
   background:
-    radial-gradient(1100px 550px at 100% -5%, rgba(216, 180, 254, 0.30), transparent 60%),
-    radial-gradient(900px 500px at -5% 105%, rgba(253, 230, 138, 0.30), transparent 55%),
-    #fbfaff;
+    radial-gradient(1100px 600px at 100% -8%, rgba(124, 108, 255, 0.22), transparent 60%),
+    radial-gradient(900px 560px at -8% 108%, rgba(167, 139, 250, 0.20), transparent 58%),
+    #eef0f6;
   background-attachment: fixed;
 }
 
-/* Editorial serif headings (the display font), matching the elegant admin look */
-h1, h2 {
-  font-family: var(--font-serif), Georgia, Cambria, 'Times New Roman', serif;
-  letter-spacing: -0.01em;
+h1, h2, h3 {
+  letter-spacing: -0.02em;
 }
 
 select option {
   background-color: #ffffff;
-  color: #1d1d1f;
+  color: var(--ink);
+}
+
+@layer components {
+  /* Rounded card surface */
+  .shp-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+  }
+  .hover-lift {
+    transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .hover-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hi);
+  }
+
+  /* Frosted glass surfaces (over the ambient wash) */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.6);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(16px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 8px 20px -12px rgba(50, 36, 110, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .glass-tile {
+    background: rgba(255, 255, 255, 0.45);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(16px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 12px 28px -16px rgba(50, 36, 110, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  /* Ambient purple/indigo wash for the check-out surface */
+  .co-wash {
+    background:
+      radial-gradient(520px 340px at 12% -6%, rgba(124, 108, 255, 0.34), transparent 60%),
+      radial-gradient(440px 320px at 104% 6%, rgba(91, 75, 230, 0.22), transparent 60%),
+      radial-gradient(480px 380px at 88% 106%, rgba(167, 139, 250, 0.30), transparent 60%),
+      linear-gradient(170deg, #f5f4fe, #eceefb);
+  }
+
+  /* Dark indigo icon rail with a drifting purple aurora */
+  .shp-rail {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #221e52, #14112f);
+    box-shadow: var(--shadow), 0 18px 40px -16px rgba(91, 75, 230, 0.55);
+  }
+  .shp-rail > * {
+    position: relative;
+    z-index: 2;
+  }
+  .shp-rail::before {
+    content: "";
+    position: absolute;
+    inset: -30% -45%;
+    z-index: 0;
+    background:
+      radial-gradient(130px 130px at 50% 16%, rgba(140, 124, 255, 0.7), transparent 70%),
+      radial-gradient(150px 150px at 40% 84%, rgba(91, 75, 230, 0.5), transparent 72%);
+    filter: blur(6px);
+    animation: shp-aurora 9s ease-in-out infinite;
+  }
+  .shp-rail-ind {
+    position: absolute;
+    z-index: 1;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #8b7bff, #5b4be6);
+    box-shadow: 0 0 20px -2px rgba(140, 124, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 0.55s cubic-bezier(0.3, 1.3, 0.4, 1);
+  }
+}
+
+@keyframes shp-aurora {
+  0%, 100% { transform: translateY(-12px) scale(1); }
+  50% { transform: translateY(26px) scale(1.15); }
+}
+@keyframes shp-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shp-rowin {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise {
+  opacity: 0;
+  animation: shp-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-rowin {
+  animation: shp-rowin 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shp-rail::before { animation: none; }
+  .shp-rail-ind { transition: none; }
+  .animate-rise { animation: none; opacity: 1; }
+  .animate-rowin { animation: none; }
+  .hover-lift { transition: none; }
 }

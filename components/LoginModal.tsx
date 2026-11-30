@@ -8,7 +8,7 @@ interface Props {
   onClose: () => void
 }
 
-const inputCls = 'w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
+const inputCls = 'w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25'
 
 export default function LoginModal({ onSuccess, onClose }: Props) {
   const [tab, setTab] = useState<'teacher' | 'admin'>('teacher')
@@ -42,7 +42,7 @@ export default function LoginModal({ onSuccess, onClose }: Props) {
         <div className="mb-5 flex rounded-xl bg-gray-100 p-1">
           {(['teacher', 'admin'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold capitalize transition ${tab === t ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+              className={`flex-1 rounded-lg py-2 text-sm font-semibold capitalize transition ${tab === t ? 'bg-white text-brand-ink shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
               {t}
             </button>
           ))}
@@ -64,7 +64,7 @@ export default function LoginModal({ onSuccess, onClose }: Props) {
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
           <button onClick={handleLogin} disabled={loading}
-            className="flex-1 rounded-xl bg-purple-800 py-3 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40 transition">
+            className="flex-1 rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40 transition">
             {loading ? 'Logging in...' : 'Log In'}
           </button>
         </div>

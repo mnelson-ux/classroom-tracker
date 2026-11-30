@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { nameMatches } from '@/lib/search'
 import { SCHOOLS, schoolLabel } from '@/lib/schools'
 import CheckoutPanel from '@/components/CheckoutPanel'
@@ -44,6 +44,11 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const [nursePass, setNursePass] = useState<{ token: string; school: string; name: string } | null>(null)
   const [todayList, setTodayList] = useState<Checkout[]>([])
   const [, setTick] = useState(0)
+
+  // Sidebar icon rail — glowing active pill that glides between icons
+  const railRef = useRef<HTMLElement | null>(null)
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const [pill, setPill] = useState<{ top: number; left: number; w: number; h: number } | null>(null)
 
   const [search, setSearch] = useState('')
   const [studentId, setStudentId] = useState('')
@@ -151,6 +156,21 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     return () => { clearInterval(id); clearInterval(poll) }
   }, [school, loadBoard])
 
+  // Position the glowing pill under the active rail icon (and on resize).
+  useEffect(() => {
+    const compute = () => {
+      const el = btnRefs.current[view]
+      const rail = railRef.current
+      if (!el || !rail) return
+      const r = rail.getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      setPill({ top: b.top - r.top + rail.scrollTop, left: b.left - r.left + rail.scrollLeft, w: b.width, h: b.height })
+    }
+    const id = requestAnimationFrame(compute)
+    window.addEventListener('resize', compute)
+    return () => { cancelAnimationFrame(id); window.removeEventListener('resize', compute) }
+  }, [view, ready])
+
   const filteredStudents = useMemo(() => {
     const q = search.trim()
     return students.filter((s) => !q || nameMatches(s.name, q))
@@ -198,12 +218,12 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   }
 
   if (!ready) {
-    return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-purple-800" /></div>
+    return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#5b4be6]" /></div>
   }
 
   const isAdmin = !!me?.isAdmin
   const selName = students.find((s) => s.id === studentId)?.name
-  const inputCls = 'w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const inputCls = 'w-full rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm text-ink focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/20'
 
   const OutCard = (c: Checkout) => {
     const out = mins(c.check_out_time)
@@ -214,7 +234,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
         <div className="flex items-start justify-between">
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{s?.name ?? 'Student'}</p>
-            <p className="truncate text-xs text-purple-700">{c.location}</p>
+            <p className="truncate text-xs text-brand-ink">{c.location}</p>
           </div>
           <span className="ml-2 shrink-0 text-sm font-bold tabular-nums text-gray-700">{out}m</span>
         </div>
@@ -224,65 +244,64 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           {c.destination_teacher_id ? (
             <button onClick={() => closePass(c.id, true)} className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Confirm arrival</button>
           ) : (
-            <button onClick={() => closePass(c.id, false)} className="w-full rounded-lg bg-purple-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-900">Check in</button>
+            <button onClick={() => closePass(c.id, false)} className="w-full rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105">Check in</button>
           )}
         </div>
       </div>
     )
   }
 
-  // Plain render function (NOT a component) called inline as {navBtn(...)}, so the
-  // buttons reconcile in place instead of remounting on every 1s re-render.
-  const navBtn = (id: View, label: string, icon: React.ReactNode, badge?: number) => (
-    <button key={id} onClick={() => setView(id)}
-      className={`flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${view === id ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}>
-      {icon} <span className="flex-1">{label}</span>
-      {!!badge && <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">{badge}</span>}
+  // Icon-rail button (NOT a component) — reconciles in place so it doesn't remount
+  // on the 1s tick. The glowing active pill is positioned separately.
+  const railBtn = (id: View, icon: React.ReactNode, label: string) => (
+    <button key={id} ref={(el) => { btnRefs.current[id] = el }} onClick={() => setView(id)} title={label} aria-label={label}
+      className={`relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] transition ${view === id ? 'text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'}`}>
+      {icon}
     </button>
   )
-  const linkCls = 'flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-gray-900'
+  const railIcon = 'relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white/60 transition hover:bg-white/10 hover:text-white'
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="flex items-center gap-2 overflow-x-auto border-b border-purple-200/60 bg-gradient-to-b from-purple-100 to-purple-50 p-3 md:sticky md:top-0 md:h-screen md:w-64 md:flex-col md:items-stretch md:gap-1 md:self-start md:overflow-x-visible md:overflow-y-auto md:border-b-0 md:border-r md:p-4">
-        {/* Brand — hidden on mobile to keep the bar compact */}
-        <div className="mb-6 hidden shrink-0 items-center gap-3 px-1 pt-1 md:flex">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-700">{icons.grad}</span>
-          <div className="min-w-0">
-            <h1 className="truncate font-serif text-lg font-semibold leading-tight text-gray-900">{isAdmin ? 'Staff Tools' : 'Teacher Tools'}</h1>
-            <p className="truncate text-xs text-gray-500">{me?.name} · {schoolLabel(school)}</p>
-          </div>
-        </div>
+      <aside ref={railRef} className="relative flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-[linear-gradient(180deg,#221e52,#14112f)] p-2 text-white shadow-[0_18px_40px_-16px_rgba(91,75,230,.5)] md:sticky md:top-0 md:h-screen md:w-[84px] md:flex-col md:gap-1.5 md:self-start md:overflow-hidden md:border-b-0 md:p-3">
+        {/* Drifting purple aurora */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 animate-[shp-aurora_9s_ease-in-out_infinite] blur-[6px]"
+          style={{ background: 'radial-gradient(130px 130px at 50% 14%, rgba(140,124,255,.7), transparent 70%), radial-gradient(150px 150px at 40% 86%, rgba(91,75,230,.5), transparent 72%)' }} />
 
-        {canSwitch && (
-          <div className="flex shrink-0 gap-1 rounded-lg bg-white p-1 md:mb-4">
-            {SCHOOLS.map((s) => (
-              <button key={s.id} onClick={() => setAdminSchool(s.id)}
-                className={`flex-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-semibold transition ${adminSchool === s.id ? 'bg-white text-purple-800 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+        {/* Logo */}
+        <span className="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#7c6cff] to-[#4a3cc9] text-white shadow-[0_6px_16px_-4px_rgba(74,60,201,.85)] md:mb-2">{icons.grad}</span>
+
+        {/* Glowing active pill (glides between icons) */}
+        {pill && (
+          <span aria-hidden className="shp-rail-ind pointer-events-none absolute z-[1]"
+            style={{ top: pill.top, left: pill.left, width: pill.w, height: pill.h, transition: 'top .5s cubic-bezier(.3,1.3,.4,1), left .5s cubic-bezier(.3,1.3,.4,1), width .3s, height .3s' }} />
         )}
 
-        <nav className="contents md:flex md:flex-col md:gap-1">
-          {navBtn('home', 'Check Out & Board', icons.board)}
-          {navBtn('today', "Today's List", icons.today)}
-          {navBtn('issue', 'Issue Pass', icons.ticket)}
-          {navBtn('excuse', 'Excuse Student', icons.edit)}
-          {navBtn('feedback', 'Report / Request', icons.message)}
-          <div className="hidden h-px bg-gray-200 md:my-3 md:block" />
-          <a href={`/reports?school=${school}`} className={linkCls}>{icons.chart} Reports</a>
-          {isAdmin && (
-            <a href="/admin" className={linkCls}>{icons.settings} Admin Panel</a>
-          )}
-        </nav>
+        {railBtn('home', icons.board, 'Check Out & Board')}
+        {railBtn('today', icons.today, "Today's List")}
+        {railBtn('issue', icons.ticket, 'Issue Pass')}
+        {railBtn('excuse', icons.edit, 'Excuse Student')}
+        {railBtn('feedback', icons.message, 'Report / Request')}
 
-        <button onClick={onLogout} className={`${linkCls} md:mt-auto`}>{icons.logout} Log Out</button>
+        <div className="hidden md:block md:flex-1" />
+
+        <a href={`/reports?school=${school}`} title="Reports" aria-label="Reports" className={railIcon}>{icons.chart}</a>
+        {isAdmin && <a href="/admin" title="Admin Panel" aria-label="Admin Panel" className={railIcon}>{icons.settings}</a>}
+        <button onClick={onLogout} title="Log Out" aria-label="Log Out" className={railIcon}>{icons.logout}</button>
       </aside>
 
       <main className="flex-1 px-4 py-6 md:px-8">
         <div className="mx-auto max-w-4xl">
+          {canSwitch && (
+            <div className="mb-6 inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
+              {SCHOOLS.map((s) => (
+                <button key={s.id} onClick={() => setAdminSchool(s.id)}
+                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${adminSchool === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
           {view === 'home' && (
             <>
               <h2 className="mb-4 text-2xl font-bold text-gray-900">Currently Out <span className="text-base font-normal text-gray-400">({active.length})</span></h2>
@@ -413,7 +432,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                         return (
                           <tr key={r.id} className={r.is_checked_out ? 'bg-amber-50/60' : ''}>
                             <td className="px-3 py-2.5 font-medium text-gray-900">{st?.name ?? '—'}{isAdmin && r.school ? <span className="ml-1 text-[10px] font-bold text-gray-400">{String(r.school).toUpperCase()}</span> : null}</td>
-                            <td className="px-3 py-2.5 text-purple-700">{r.location}</td>
+                            <td className="px-3 py-2.5 text-brand-ink">{r.location}</td>
                             <td className="px-3 py-2.5 text-gray-500">{te?.name ?? '—'}</td>
                             <td className="px-3 py-2.5 text-gray-600">{fmt(r.check_out_time)}</td>
                             <td className="px-3 py-2.5 text-gray-600">{r.is_checked_out ? <span className="font-semibold text-amber-600">Still out</span> : fmt(r.check_in_time)}</td>
@@ -441,9 +460,9 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               <h2 className="mb-5 text-2xl font-bold text-gray-900">Issue a Hall Pass</h2>
               <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-600">Student</label>
               {studentId ? (
-                <div className="mb-4 flex items-center justify-between rounded-xl bg-purple-50 px-4 py-2.5">
-                  <span className="text-sm font-medium text-purple-900">{selName}</span>
-                  <button onClick={() => { setStudentId(''); setSearch('') }} className="text-xs font-semibold text-purple-700 underline">change</button>
+                <div className="mb-4 flex items-center justify-between rounded-xl bg-brand-soft px-4 py-2.5">
+                  <span className="text-sm font-medium text-brand-ink">{selName}</span>
+                  <button onClick={() => { setStudentId(''); setSearch('') }} className="text-xs font-semibold text-brand-ink underline">change</button>
                 </div>
               ) : (
                 <div className="mb-4">
@@ -451,7 +470,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                   {search.trim() && (
                     <div className="mt-1 max-h-44 overflow-y-auto rounded-xl border border-gray-200 bg-white">
                       {filteredStudents.slice(0, 40).map((s) => (
-                        <button key={s.id} onClick={() => { setStudentId(s.id); setSearch('') }} className="block w-full px-4 py-2 text-left text-sm text-gray-900 hover:bg-purple-50">{s.name}</button>
+                        <button key={s.id} onClick={() => { setStudentId(s.id); setSearch('') }} className="block w-full px-4 py-2 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
                       ))}
                       {filteredStudents.length === 0 && <p className="px-4 py-2 text-sm text-gray-400">No match</p>}
                     </div>
@@ -463,10 +482,10 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               <div className="mb-2 flex flex-wrap gap-2">
                 {['Bathroom', 'Office', 'Counselor'].map((l) => (
                   <button key={l} onClick={() => setDest({ mode: 'location', location: l })}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'location' && dest.location === l ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{l}</button>
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'location' && dest.location === l ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>{l}</button>
                 ))}
-                <button onClick={() => setDest({ mode: 'teacher' })} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'teacher' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>Another teacher</button>
-                <button onClick={() => setDest({ mode: 'custom' })} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'custom' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>Custom</button>
+                <button onClick={() => setDest({ mode: 'teacher' })} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'teacher' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>Another teacher</button>
+                <button onClick={() => setDest({ mode: 'custom' })} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'custom' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>Custom</button>
                 <button onClick={() => setDest({ mode: 'nurse' })} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dest.mode === 'nurse' ? 'bg-red-500 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'}`}>🩺 Nurse</button>
               </div>
               {dest.mode === 'teacher' && (
@@ -487,7 +506,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               {dest.mode === 'nurse' ? (
                 <button onClick={sendToNurse} className="mt-2 w-full rounded-2xl bg-red-500 py-3.5 text-base font-bold text-white hover:bg-red-600">Give Nurse Pass{canSwitch ? ` (${schoolLabel(school)})` : ''}</button>
               ) : (
-                <button onClick={issuePass} className="mt-2 w-full rounded-2xl bg-purple-800 py-3.5 text-base font-bold text-white hover:bg-purple-900">Issue Pass</button>
+                <button onClick={issuePass} className="mt-2 w-full rounded-2xl bg-brand py-3.5 text-base font-bold text-white hover:brightness-105">Issue Pass</button>
               )}
               {msg && <p className={`mt-2 text-sm font-medium ${msg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{msg.text}</p>}
             </div>
@@ -504,11 +523,11 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
 
               <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-600">Reason</label>
               <div className="mb-4 flex gap-2">
-                <button onClick={() => setExKind('late')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${exKind === 'late' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700'}`}>Late arrival</button>
-                <button onClick={() => setExKind('kept')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${exKind === 'kept' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700'}`}>Kept after class</button>
+                <button onClick={() => setExKind('late')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${exKind === 'late' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>Late arrival</button>
+                <button onClick={() => setExKind('kept')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${exKind === 'kept' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>Kept after class</button>
               </div>
               <input value={exReason} onChange={(e) => setExReason(e.target.value)} placeholder="Optional note" className={`mb-4 ${inputCls}`} />
-              <button onClick={logExcuse} className="w-full rounded-2xl bg-purple-800 py-3.5 text-base font-bold text-white hover:bg-purple-900">Log Excuse</button>
+              <button onClick={logExcuse} className="w-full rounded-2xl bg-brand py-3.5 text-base font-bold text-white hover:brightness-105">Log Excuse</button>
               {exMsg && <p className={`mt-2 text-sm font-medium ${exMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{exMsg.text}</p>}
               <p className="mt-3 text-xs text-gray-500">Issues a pass the student can show their next teacher (via “Show My Pass”). It appears on the board and in reports, and doesn&apos;t count against bathroom limits.</p>
             </div>
@@ -519,13 +538,13 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               <h2 className="mb-1 text-2xl font-bold text-gray-900">Report an Issue / Request a Change</h2>
               <p className="mb-5 text-sm text-gray-500">Your message goes straight to the admin&apos;s Requests panel.</p>
               <div className="mb-4 flex gap-2">
-                <button onClick={() => setFbType('issue')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'issue' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700'}`}>⚠ Report an issue</button>
-                <button onClick={() => setFbType('request')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'request' ? 'bg-purple-800 text-white' : 'border border-gray-300 text-gray-700'}`}>💡 Request a change</button>
+                <button onClick={() => setFbType('issue')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'issue' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>⚠ Report an issue</button>
+                <button onClick={() => setFbType('request')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'request' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>💡 Request a change</button>
               </div>
               <textarea value={fbMessage} onChange={(e) => setFbMessage(e.target.value)} rows={5}
                 placeholder="Describe the issue or the change you'd like…"
-                className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
-              <button onClick={submitFeedback} className="mt-4 w-full rounded-2xl bg-purple-800 py-3.5 text-base font-bold text-white hover:bg-purple-900">Send to Admin</button>
+                className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
+              <button onClick={submitFeedback} className="mt-4 w-full rounded-2xl bg-brand py-3.5 text-base font-bold text-white hover:brightness-105">Send to Admin</button>
               {fbMsg && <p className={`mt-2 text-sm font-medium ${fbMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{fbMsg.text}</p>}
             </div>
           )}

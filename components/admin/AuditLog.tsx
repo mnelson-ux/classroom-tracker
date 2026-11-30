@@ -78,7 +78,7 @@ export default function AuditLog({ token }: { token: string }) {
     URL.revokeObjectURL(url)
   }
 
-  const input = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const input = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   return (
     <div>
@@ -86,7 +86,7 @@ export default function AuditLog({ token }: { token: string }) {
         <h2 className="text-2xl font-bold text-gray-900">Audit Log</h2>
         <div className="flex gap-2">
           <button onClick={load} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Refresh</button>
-          <button onClick={exportCsv} className="rounded-xl bg-purple-800 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-900">Export CSV</button>
+          <button onClick={exportCsv} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-105">Export CSV</button>
         </div>
       </div>
       <p className="mb-5 text-sm text-gray-500">Who accessed or changed student data, and when. Kept in your own database — retained as long as you keep it (well beyond any 30-day requirement).</p>

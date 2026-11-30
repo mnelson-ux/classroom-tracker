@@ -45,11 +45,11 @@ export default function MyPassModal({
         <h2 className="mb-1 text-xl font-bold text-gray-900">Show My Pass</h2>
         <p className="mb-4 text-sm text-gray-500">Find your name, then enter your PIN.</p>
         <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your name…"
-          className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+          className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
         <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-gray-200">
           {filtered.slice(0, 50).map((s) => (
             <button key={s.id} onClick={() => setStudentId(s.id)}
-              className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-purple-50">{s.name}</button>
+              className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
           ))}
           {filtered.length === 0 && <p className="px-4 py-3 text-sm text-gray-400">No match</p>}
         </div>

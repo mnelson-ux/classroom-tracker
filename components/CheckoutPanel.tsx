@@ -14,14 +14,42 @@ interface Props {
 }
 
 const LOCATIONS = [
-  { name: 'Bathroom', icon: '🚻' },
-  { name: 'Office', icon: '🏢' },
-  { name: 'Nurse', icon: '🩺' },
-  { name: 'Counselor', icon: '💬' },
+  {
+    name: 'Bathroom', color: '#f59e0b', sub: 'Restroom',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <line x1="12" y1="3.5" x2="12" y2="20.5" /><circle cx="7" cy="5.3" r="1.7" /><path d="M7 8v5M4.7 9.4h4.6M5.3 19.5 7 13.2l1.7 6.3" /><circle cx="17" cy="5.3" r="1.7" /><path d="M17 8 14.5 15h5zM15.9 15v4.5M18.1 15v4.5" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Office', color: '#22c55e', sub: 'Front desk',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17" /><path d="M4 21h16M10 7.5h4M10 11.5h4M10 21v-4h4v4" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Nurse', color: '#ef4444', sub: 'Anonymous',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Counselor', color: '#14b8a6', sub: 'By appt.',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+      </svg>
+    ),
+  },
 ]
 
 const inputCls =
-  'w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
+  'w-full rounded-xl glass-panel px-4 py-3 text-sm text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/35'
 
 export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess }: Props) {
   const [search, setSearch] = useState('')
@@ -195,13 +223,13 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
   const ready = !!(studentId && location && teacherId)
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-white/80 shadow-sm ring-1 ring-gray-200/70 backdrop-blur-sm">
-      <div className="bg-gradient-to-r from-purple-800 via-violet-700 to-indigo-700 px-7 py-5">
-        <h2 className="text-2xl font-bold text-white">Check Out</h2>
-        <p className="text-sm text-purple-100">Find your name, choose where you&apos;re going, then pick your teacher.</p>
+    <div className="overflow-hidden rounded-3xl co-wash shadow-card ring-1 ring-white/60">
+      <div className="px-7 pt-7">
+        <h2 className="text-[32px] font-bold tracking-tight text-ink">Check Out</h2>
+        <p className="mt-1 text-sm text-muted">Find your name, choose where you&apos;re going, then pick your teacher.</p>
       </div>
 
-      <div className="p-7">
+      <div className="px-7 pb-7 pt-5">
         {/* Name */}
         <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Your Name</label>
         <div className="relative mb-3">
@@ -216,7 +244,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
               ) : (
                 filtered.map((s) => (
                   <button key={s.id} type="button" onClick={() => { setStudentId(s.id); setSearch(s.name); setFocused(false) }}
-                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-purple-50">{s.name}</button>
+                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
                 ))
               )}
             </div>
@@ -236,9 +264,17 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             const on = location === l.name
             return (
               <button key={l.name} onClick={() => setLocation(l.name)}
-                className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 py-5 text-sm font-bold transition active:scale-95 ${on ? 'border-transparent bg-gradient-to-br from-purple-700 to-indigo-700 text-white shadow-md' : 'border-gray-200 bg-white text-gray-700 hover:border-purple-300 hover:bg-purple-50'}`}>
-                <span className="text-3xl">{l.icon}</span>
-                {l.name}
+                className={`glass-tile relative flex flex-col items-start gap-2.5 rounded-2xl p-4 text-left transition active:scale-[0.97] ${on ? 'ring-2 ring-[#5b4be6] shadow-[0_16px_34px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
+                <span className="grid h-11 w-11 place-items-center rounded-[14px] text-white shadow-md [&>svg]:h-5 [&>svg]:w-5" style={{ background: l.color }}>
+                  {l.icon}
+                </span>
+                <span className="text-[15px] font-bold text-ink">{l.name}</span>
+                <span className="-mt-1.5 text-xs text-muted">{l.sub}</span>
+                {on && (
+                  <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#5b4be6] text-white">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3}><path d="M20 6 9 17l-5-5" /></svg>
+                  </span>
+                )}
               </button>
             )
           })}
@@ -252,7 +288,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
         </select>
 
         <button onClick={handleCheckout} disabled={!ready}
-          className={`w-full rounded-2xl py-4 text-lg font-bold text-white shadow-sm transition active:scale-[0.98] ${ready ? 'bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800' : 'cursor-not-allowed bg-gray-300'}`}>
+          className={`w-full rounded-2xl py-4 text-lg font-bold text-white transition active:scale-[0.98] ${ready ? 'bg-brand shadow-[0_14px_28px_-10px_rgba(91,75,230,.7)] hover:brightness-105' : 'cursor-not-allowed bg-gray-300'}`}>
           {ready ? `Check Out — ${firstName}` : 'Check Out'}
         </button>
 
@@ -276,7 +312,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             <p className="mb-5 text-sm text-gray-500">Do you want to wait in line? You&apos;d be <span className="font-bold text-gray-900">#{queuePrompt.position}</span>. We&apos;ll show your name on the screen when it&apos;s your turn.</p>
             <div className="flex gap-3">
               <button onClick={() => { setQueuePrompt(null); setPendingPin(''); resetForm() }} className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">No thanks</button>
-              <button onClick={joinQueue} className="flex-1 rounded-xl bg-purple-800 py-3 text-sm font-semibold text-white hover:bg-purple-900">Join the line</button>
+              <button onClick={joinQueue} className="flex-1 rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:brightness-105">Join the line</button>
             </div>
           </div>
         </div>

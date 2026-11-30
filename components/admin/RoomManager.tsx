@@ -46,7 +46,7 @@ export default function RoomManager({ rooms, token, school, onRefresh }: Props) 
       <h2 className="mb-6 text-2xl font-bold text-gray-900">Rooms / Classrooms</h2>
 
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add New Room</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add New Room</h3>
         <div className="flex gap-3">
           <input
             type="text"
@@ -54,10 +54,10 @@ export default function RoomManager({ rooms, token, school, onRefresh }: Props) 
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-            className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20"
+            className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25"
           />
           <button onClick={handleAdd} disabled={loading}
-            className="rounded-xl bg-purple-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+            className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
             Add Room
           </button>
         </div>
@@ -74,11 +74,11 @@ export default function RoomManager({ rooms, token, school, onRefresh }: Props) 
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleEdit(r.id); if (e.key === 'Escape') setEditId(null) }}
-                  className="flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none"
+                  className="flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none"
                   autoFocus
                 />
                 <div className="ml-2 flex gap-1">
-                  <button onClick={() => handleEdit(r.id)} className="rounded-lg bg-purple-800 px-3 py-1.5 text-xs font-semibold text-white">Save</button>
+                  <button onClick={() => handleEdit(r.id)} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">Save</button>
                   <button onClick={() => setEditId(null)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900">Cancel</button>
                 </div>
               </>

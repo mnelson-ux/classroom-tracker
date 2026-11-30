@@ -27,8 +27,8 @@ export default function StudentManager({ students, token, school, onRefresh }: P
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
   const filtered = search.trim() ? students.filter((s) => nameMatches(s.name, search)) : students
 
-  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
-  const select = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25'
+  const select = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   // Parse one CSV/TSV line, respecting double-quoted fields.
   const parseLine = (line: string, delim: string): string[] => {
@@ -165,7 +165,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
 
       {/* Add form */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add New Student</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add New Student</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <input type="text" placeholder="Full name (Last, First)" value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} />
@@ -178,7 +178,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
           <input type="number" min="0" placeholder="Bathroom min (optional)" value={form.bathroomLimit}
             onChange={(e) => setForm({ ...form, bathroomLimit: e.target.value })} className={input} />
           <button onClick={handleAdd} disabled={loading}
-            className="rounded-xl bg-purple-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+            className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
             Add Student
           </button>
         </div>
@@ -188,7 +188,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
 
       {/* Bulk import */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-purple-800">Import from PowerSchool</h3>
+        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-ink">Import from PowerSchool</h3>
         <p className="mb-4 text-sm text-gray-500">
           Upload a CSV or tab-delimited file exported from PowerSchool. It should have a header row including a
           name column (<span className="font-mono text-xs">LastFirst</span>, or separate{' '}
@@ -197,7 +197,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
           <span className="font-mono text-xs">PIN</span> column to set PINs, or leave it out and a random 5-digit
           PIN will be generated for each student.
         </p>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-purple-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-900">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105">
           {importing ? 'Importing...' : 'Choose CSV file'}
           <input
             type="file"
@@ -223,7 +223,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                       {importResult.generated.map((g, i) => (
                         <tr key={i}>
                           <td className="px-3 py-1.5 text-gray-900">{g.name}</td>
-                          <td className="px-3 py-1.5 font-mono font-bold text-purple-800">{g.pin}</td>
+                          <td className="px-3 py-1.5 font-mono font-bold text-brand-ink">{g.pin}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -259,7 +259,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                   <>
                     <td className="px-4 py-3">
                       <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <select value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value as 'male' | 'female' })}
@@ -271,16 +271,16 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                     <td className="px-4 py-3">
                       <input type="number" min="0" placeholder="Default" value={editForm.bathroomLimit}
                         onChange={(e) => setEditForm({ ...editForm, bathroomLimit: e.target.value })}
-                        className="w-24 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-24 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <input type="text" placeholder="New PIN (blank = keep)" maxLength={5} value={editForm.pin}
                         onChange={(e) => setEditForm({ ...editForm, pin: e.target.value.replace(/\D/g, '') })}
-                        className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <button onClick={handleSaveEdit} className="rounded-lg bg-purple-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-900">Save</button>
+                        <button onClick={handleSaveEdit} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105">Save</button>
                         <button onClick={() => setEditId(null)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-50">Cancel</button>
                       </div>
                     </td>
@@ -291,7 +291,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                     <td className="px-4 py-3 capitalize text-gray-500">{s.gender}</td>
                     <td className="px-4 py-3">
                       {s.bathroom_limit_minutes != null ? (
-                        <span className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-800" title="IEP/504 accommodation">
+                        <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink" title="IEP/504 accommodation">
                           ⏱ {s.bathroom_limit_minutes} min
                         </span>
                       ) : (
@@ -310,7 +310,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                         <button onClick={() => handleToggle(s.id, s.active)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50">
                           {s.active ? 'Deactivate' : 'Activate'}
                         </button>
-                        <button onClick={() => handleMove(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-50">→ {schoolLabel(otherSchool)}</button>
+                        <button onClick={() => handleMove(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-soft">→ {schoolLabel(otherSchool)}</button>
                         <button onClick={() => handleDelete(s.id, s.name)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
                       </div>
                     </td>

@@ -42,7 +42,7 @@ export default function KeepApartManager({ students, token, school }: { students
     load()
   }
 
-  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   return (
     <div>
@@ -54,7 +54,7 @@ export default function KeepApartManager({ students, token, school }: { students
 
       {/* Add a pair */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add a keep-apart pair</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add a keep-apart pair</h3>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end">
           <div>
             <label className="mb-1 block text-xs font-semibold text-gray-600">Student A</label>
@@ -72,7 +72,7 @@ export default function KeepApartManager({ students, token, school }: { students
             </select>
           </div>
           <button onClick={add} disabled={!a || !b}
-            className="rounded-xl bg-purple-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">Add pair</button>
+            className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">Add pair</button>
         </div>
         {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
       </div>
