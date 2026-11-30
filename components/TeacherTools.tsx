@@ -225,28 +225,52 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const selName = students.find((s) => s.id === studentId)?.name
   const inputCls = 'w-full rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm text-ink focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/20'
 
-  const OutCard = (c: Checkout) => {
+  // Live metrics for the dashboard hero + stat cards (all from real data).
+  const overCount = active.filter((c) => mins(c.check_out_time) >= 10).length
+  const doneToday = todayList.filter((c) => !c.is_checked_out && typeof c.duration_minutes === 'number')
+  const avgMin = doneToday.length ? Math.round(doneToday.reduce((a, c) => a + (c.duration_minutes || 0), 0) / doneToday.length) : null
+  const onTime = doneToday.length ? Math.round((doneToday.filter((c) => (c.duration_minutes || 0) <= 10).length / doneToday.length) * 100) : 100
+  const RING = Math.PI * 2 * 50
+
+  const destMeta = (loc: string): string => {
+    const k = (loc ?? '').toLowerCase()
+    if (k.includes('bath')) return '#f59e0b'
+    if (k.includes('office')) return '#22c55e'
+    if (k.includes('nurse')) return '#ef4444'
+    if (k.includes('couns')) return '#14b8a6'
+    return '#5b4be6'
+  }
+  const initialsOf = (name: string) => {
+    const [last, first] = name.split(',').map((x) => x.trim())
+    const a = ((first || last || '?')[0]) ?? '?'
+    const b = first ? (last?.[0] ?? '') : ''
+    return (a + b).toUpperCase()
+  }
+
+  const OutRow = (c: Checkout) => {
     const out = mins(c.check_out_time)
-    const color = out >= 10 ? 'border-red-300 bg-red-50' : out >= 6 ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-white'
-    const s = c.student as { name?: string } | undefined
+    const tone = out >= 10 ? { bg: 'var(--bad-soft)', fg: 'var(--bad)' } : out >= 6 ? { bg: 'var(--warn-soft)', fg: 'var(--warn)' } : { bg: 'var(--good-soft)', fg: 'var(--good)' }
+    const nm = (c.student as { name?: string } | undefined)?.name ?? 'Student'
+    const te = (c.teacher as { name?: string } | undefined)?.name
+    const color = destMeta(c.location)
+    const special = c.pass_type === 'teacher_issued' ? 'Teacher pass' : c.pass_type === 'excuse' ? 'Excuse pass' : null
     return (
-      <div key={c.id} className={`rounded-2xl border p-4 shadow-sm ${color}`}>
-        <div className="flex items-start justify-between">
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-gray-900">{s?.name ?? 'Student'}</p>
-            <p className="truncate text-xs text-brand-ink">{c.location}</p>
-          </div>
-          <span className="ml-2 shrink-0 text-sm font-bold tabular-nums text-gray-700">{out}m</span>
+      <div key={c.id} className="flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition hover:bg-[var(--card-sub)]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-[0_3px_8px_-2px_rgba(0,0,0,.25)]" style={{ background: color }}>{initialsOf(nm)}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-ink">{nm}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted">
+            <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: color }}>{c.location}</span>
+            {te ? <span className="truncate">{te}</span> : null}
+            {special ? <span className="font-semibold text-blue-500">· {special}</span> : null}
+          </p>
         </div>
-        {c.pass_type === 'teacher_issued' && <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-blue-500">Teacher pass</p>}
-        {c.pass_type === 'excuse' && <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-blue-500">Excuse pass</p>}
-        <div className="mt-3">
-          {c.destination_teacher_id ? (
-            <button onClick={() => closePass(c.id, true)} className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Confirm arrival</button>
-          ) : (
-            <button onClick={() => closePass(c.id, false)} className="w-full rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105">Check in</button>
-          )}
-        </div>
+        <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums" style={{ background: tone.bg, color: tone.fg }}>{out}m</span>
+        {c.destination_teacher_id ? (
+          <button onClick={() => closePass(c.id, true)} className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">Confirm</button>
+        ) : (
+          <button onClick={() => closePass(c.id, false)} className="shrink-0 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold text-brand-ink transition hover:bg-brand-soft">Check in</button>
+        )}
       </div>
     )
   }
@@ -304,40 +328,86 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           )}
           {view === 'home' && (
             <>
-              <h2 className="mb-4 text-2xl font-bold text-gray-900">Currently Out <span className="text-base font-normal text-gray-400">({active.length})</span></h2>
-              {active.length === 0 ? (
-                <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-sm">
-                  <div className="text-3xl text-gray-300">✓</div>
-                  <p className="mt-2 text-sm text-gray-500">No students are out right now.</p>
-                </div>
-              ) : isAdmin ? (
-                // Admins see the whole district as two columns: Middle School | High School.
-                <div className="grid divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm md:grid-cols-2 md:divide-y-0 md:divide-x">
-                  {(['ms', 'hs'] as const).map((id) => {
-                    const sc = SCHOOLS.find((s) => s.id === id)
-                    const list = active.filter((c) => c.school === id)
-                    const accent = id === 'ms'
-                      ? { chip: 'bg-teal-100 text-teal-700', bar: 'bg-teal-400' }
-                      : { chip: 'bg-indigo-100 text-indigo-700', bar: 'bg-indigo-400' }
-                    return (
-                      <div key={id} className="p-5">
-                        <div className="mb-4 flex items-center gap-3">
-                          <span className={`h-5 w-1.5 rounded-full ${accent.bar}`} />
-                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${accent.chip}`}>{sc?.label}</span>
-                          <span className="text-sm text-gray-400">{list.length} out</span>
-                        </div>
-                        {list.length === 0 ? (
-                          <p className="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm italic text-gray-400">None out</p>
-                        ) : (
-                          <div className="flex flex-col gap-3">{list.map(OutCard)}</div>
-                        )}
+              {/* Hero banner */}
+              <section className="shp-card co-wash mb-5 overflow-hidden p-6">
+                <div className="flex flex-wrap items-center gap-6">
+                  <div className="min-w-[240px] flex-1">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-[var(--good-soft)] px-3 py-1 text-xs font-semibold text-[var(--good)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" />{overCount > 0 ? `${overCount} over limit` : 'All under limit'}
+                    </span>
+                    <h2 className="mt-3 text-[26px] font-bold leading-tight tracking-tight text-ink">
+                      {active.length === 0 ? (<>The halls are <span className="text-brand">quiet</span> right now.</>) : (<><span className="text-brand">{active.length}</span> {active.length === 1 ? 'student is' : 'students are'} out right now.</>)}
+                    </h2>
+                    <p className="mt-2 max-w-[46ch] text-sm text-muted">{todayList.length} trip{todayList.length === 1 ? '' : 's'} logged today{avgMin != null ? ` · avg ${avgMin}m` : ''}. Issue a pass, or review today&apos;s list.</p>
+                    <div className="mt-4 flex flex-wrap gap-2.5">
+                      <button onClick={() => setView('issue')} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_-8px_rgba(91,75,230,.7)] transition hover:brightness-105"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}><path d="M12 5v14M5 12h14" /></svg>Issue a pass</button>
+                      <button onClick={() => setView('today')} className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:-translate-y-0.5">Today&apos;s list</button>
+                    </div>
+                  </div>
+                  <div className="grid shrink-0 place-items-center">
+                    <div className="relative h-[120px] w-[120px]">
+                      <svg width="120" height="120" viewBox="0 0 120 120" className="-rotate-90">
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" strokeWidth="12" />
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--brand)" strokeWidth="12" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - onTime / 100)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <b className="text-2xl font-bold tabular-nums text-ink">{onTime}%</b>
+                        <span className="text-[11px] font-medium text-muted">on-time</span>
                       </div>
-                    )
-                  })}
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{active.map(OutCard)}</div>
-              )}
+              </section>
+
+              {/* Stat cards */}
+              <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                <div className="shp-card hover-lift flex items-center gap-3 p-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5M15 12H3" /></svg></span>
+                  <div><div className="text-xs font-medium text-muted">Out now</div><div className="text-2xl font-bold tabular-nums text-ink">{active.length}</div></div>
+                </div>
+                <div className="shp-card hover-lift flex items-center gap-3 p-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--good-soft)] text-[var(--good)]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 12h4l3 8 4-16 3 8h4" /></svg></span>
+                  <div><div className="text-xs font-medium text-muted">Trips today</div><div className="text-2xl font-bold tabular-nums text-ink">{todayList.length}</div></div>
+                </div>
+                <div className="shp-card hover-lift col-span-2 flex items-center gap-3 p-4 sm:col-span-1">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--warn-soft)] text-[var(--warn)]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+                  <div><div className="text-xs font-medium text-muted">Avg trip</div><div className="text-2xl font-bold tabular-nums text-ink">{avgMin != null ? `${avgMin}m` : '—'}</div></div>
+                </div>
+              </div>
+
+              {/* On a pass — board */}
+              <section className="shp-card p-5">
+                <div className="mb-1 flex items-center justify-between">
+                  <h3 className="text-base font-bold text-ink">On a pass <span className="ml-1 font-semibold text-faint">{active.length}</span></h3>
+                  <span className="text-xs font-medium text-faint">Updates live</span>
+                </div>
+                {active.length === 0 ? (
+                  <div className="py-10 text-center"><div className="text-3xl text-gray-300">✓</div><p className="mt-2 text-sm text-muted">No students are out right now.</p></div>
+                ) : isAdmin ? (
+                  <div className="grid gap-5 md:grid-cols-2 md:divide-x md:divide-[color:var(--line)]">
+                    {(['ms', 'hs'] as const).map((id) => {
+                      const sc = SCHOOLS.find((s) => s.id === id)
+                      const list = active.filter((c) => c.school === id)
+                      const chip = id === 'ms' ? 'bg-teal-100 text-teal-700' : 'bg-indigo-100 text-indigo-700'
+                      return (
+                        <div key={id} className="md:px-2 md:first:pl-0 md:last:pr-0">
+                          <div className="mb-2 flex items-center gap-2 px-2.5">
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${chip}`}>{sc?.label}</span>
+                            <span className="text-xs text-faint">{list.length} out</span>
+                          </div>
+                          {list.length === 0 ? (
+                            <p className="px-2.5 py-6 text-center text-sm italic text-faint">None out</p>
+                          ) : (
+                            <div className="flex flex-col">{list.map(OutRow)}</div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex flex-col">{active.map(OutRow)}</div>
+                )}
+              </section>
 
               {(() => {
                 const schools = isAdmin ? SCHOOLS.map((x) => x.id) : [school]
