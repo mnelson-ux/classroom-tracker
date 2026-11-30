@@ -122,7 +122,7 @@ export default function Rail({
 
         {bottom && bottom.length > 0 && (
           <>
-            <div className="hidden md:block md:flex-1" />
+            <div className="mx-1 my-1.5 hidden h-px shrink-0 bg-white/10 md:block" />
             {bottom.map(render)}
           </>
         )}

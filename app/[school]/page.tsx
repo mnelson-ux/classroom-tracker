@@ -108,7 +108,7 @@ export default function SchoolHomePage() {
     return <TeacherTools token={auth.token} onLogout={handleLogout} initialSchool={school} />
   }
 
-  const pageTitle = settings.page_title ?? `${schoolLabel(school)} Check-In/Out Tracker`
+  const pageTitle = settings.page_title ?? 'Smart Hall Pass'
   const teacherForGreenScreen = greenScreen ? teachers.find(t => t.id === greenScreen.checkout.teacher_id) : undefined
 
   if (loading) {
@@ -127,16 +127,20 @@ export default function SchoolHomePage() {
           alertMinutes={parseInt(settings.overtime_alert_minutes ?? '15')} />
       )}
 
-      {/* Header — clean frosted bar with the indigo accent */}
-      <header className="sticky top-0 z-10 border-b border-white/60 bg-white/70 shadow-sm backdrop-blur-lg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-black/5">
-              <img src="/logo.png" alt="Wildcats" className="h-9 w-9 object-contain" />
+      {/* Header — modern branded bar with the Wildcats mark */}
+      <header className="sticky top-0 z-20 border-b border-black/5 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-4">
+            <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5">
+              <img src="/logo.png" alt="Wildcats" className="h-14 w-14 object-contain" />
             </span>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-ink">{pageTitle}</h1>
-              <p className="text-sm font-semibold text-brand-ink">{schoolLabel(school)} · {clock}</p>
+              <h1 className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{pageTitle}</h1>
+              <p className="mt-2 flex items-center gap-2 text-sm font-medium text-muted">
+                <span className="font-semibold text-brand-ink">{schoolLabel(school)}</span>
+                <span className="h-1 w-1 rounded-full bg-faint" />
+                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" /><span className="tabular-nums">{clock}</span></span>
+              </p>
             </div>
           </div>
           {auth?.isAuthenticated ? (
@@ -152,7 +156,7 @@ export default function SchoolHomePage() {
             <button onClick={() => setShowLogin(true)} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Staff Login</button>
           )}
         </div>
-        <div className="h-0.5 w-full bg-gradient-to-r from-[#7c6cff] via-[#5b4be6] to-[#7c6cff]" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#5b4be6] via-[#7c6cff] to-[#f5b800]" />
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8">
