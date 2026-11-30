@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { nameMatches } from '@/lib/search'
 import { SCHOOLS, schoolLabel } from '@/lib/schools'
-import Rail from '@/components/Rail'
 import CheckoutPanel from '@/components/CheckoutPanel'
 import QueuePanel from '@/components/QueuePanel'
 import NursePass from '@/components/NursePass'
@@ -45,6 +44,11 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const [nursePass, setNursePass] = useState<{ token: string; school: string; name: string } | null>(null)
   const [todayList, setTodayList] = useState<Checkout[]>([])
   const [, setTick] = useState(0)
+
+  // Sidebar icon rail — glowing active pill that glides between icons
+  const railRef = useRef<HTMLElement | null>(null)
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const [pill, setPill] = useState<{ top: number; left: number; w: number; h: number } | null>(null)
 
   const [search, setSearch] = useState('')
   const [studentId, setStudentId] = useState('')
@@ -152,6 +156,21 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     return () => { clearInterval(id); clearInterval(poll) }
   }, [school, loadBoard])
 
+  // Position the glowing pill under the active rail icon (and on resize).
+  useEffect(() => {
+    const compute = () => {
+      const el = btnRefs.current[view]
+      const rail = railRef.current
+      if (!el || !rail) return
+      const r = rail.getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      setPill({ top: b.top - r.top + rail.scrollTop, left: b.left - r.left + rail.scrollLeft, w: b.width, h: b.height })
+    }
+    const id = requestAnimationFrame(compute)
+    window.addEventListener('resize', compute)
+    return () => { cancelAnimationFrame(id); window.removeEventListener('resize', compute) }
+  }, [view, ready])
+
   const filteredStudents = useMemo(() => {
     const q = search.trim()
     return students.filter((s) => !q || nameMatches(s.name, q))
@@ -256,25 +275,44 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     )
   }
 
+  // Icon-rail button (NOT a component) — reconciles in place so it doesn't remount
+  // on the 1s tick. The glowing active pill is positioned separately.
+  const railBtn = (id: View, icon: React.ReactNode, label: string) => (
+    <button key={id} ref={(el) => { btnRefs.current[id] = el }} onClick={() => setView(id)} title={label} aria-label={label}
+      className={`relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] transition ${view === id ? 'text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'}`}>
+      {icon}
+    </button>
+  )
+  const railIcon = 'relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white/60 transition hover:bg-white/10 hover:text-white'
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Rail
-        activeKey={view}
-        title={isAdmin ? 'Staff Tools' : 'Teacher Tools'}
-        subtitle={me?.name ?? undefined}
-        items={[
-          { key: 'home', label: 'Check Out & Board', icon: icons.board, onClick: () => setView('home') },
-          { key: 'today', label: "Today's List", icon: icons.today, onClick: () => setView('today') },
-          { key: 'issue', label: 'Issue Pass', icon: icons.ticket, onClick: () => setView('issue') },
-          { key: 'excuse', label: 'Excuse Student', icon: icons.edit, onClick: () => setView('excuse') },
-          { key: 'feedback', label: 'Report / Request', icon: icons.message, onClick: () => setView('feedback') },
-        ]}
-        bottom={[
-          { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: icons.chart },
-          ...(isAdmin ? [{ key: 'admin', label: 'Admin Panel', href: '/admin', icon: icons.settings }] : []),
-          { key: 'logout', label: 'Log Out', onClick: onLogout, icon: icons.logout },
-        ]}
-      />
+      <aside ref={railRef} className="relative flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-white/10 bg-[linear-gradient(180deg,#221e52,#14112f)] p-2 text-white shadow-[0_18px_40px_-16px_rgba(91,75,230,.5)] md:sticky md:top-0 md:h-screen md:w-[84px] md:flex-col md:gap-1.5 md:self-start md:overflow-hidden md:border-b-0 md:p-3">
+        {/* Drifting purple aurora */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 animate-[shp-aurora_9s_ease-in-out_infinite] blur-[6px]"
+          style={{ background: 'radial-gradient(130px 130px at 50% 14%, rgba(140,124,255,.7), transparent 70%), radial-gradient(150px 150px at 40% 86%, rgba(91,75,230,.5), transparent 72%)' }} />
+
+        {/* Logo */}
+        <span className="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#7c6cff] to-[#4a3cc9] text-white shadow-[0_6px_16px_-4px_rgba(74,60,201,.85)] md:mb-2">{icons.grad}</span>
+
+        {/* Glowing active pill (glides between icons) */}
+        {pill && (
+          <span aria-hidden className="shp-rail-ind pointer-events-none absolute z-[1]"
+            style={{ top: pill.top, left: pill.left, width: pill.w, height: pill.h, transition: 'top .5s cubic-bezier(.3,1.3,.4,1), left .5s cubic-bezier(.3,1.3,.4,1), width .3s, height .3s' }} />
+        )}
+
+        {railBtn('home', icons.board, 'Check Out & Board')}
+        {railBtn('today', icons.today, "Today's List")}
+        {railBtn('issue', icons.ticket, 'Issue Pass')}
+        {railBtn('excuse', icons.edit, 'Excuse Student')}
+        {railBtn('feedback', icons.message, 'Report / Request')}
+
+        <div className="hidden md:block md:flex-1" />
+
+        <a href={`/reports?school=${school}`} title="Reports" aria-label="Reports" className={railIcon}>{icons.chart}</a>
+        {isAdmin && <a href="/admin" title="Admin Panel" aria-label="Admin Panel" className={railIcon}>{icons.settings}</a>}
+        <button onClick={onLogout} title="Log Out" aria-label="Log Out" className={railIcon}>{icons.logout}</button>
+      </aside>
 
       <main className="flex-1 px-4 py-6 md:px-8">
         <div className="mx-auto max-w-4xl">

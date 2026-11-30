@@ -142,8 +142,6 @@ export default function AdminPage() {
       <Rail
         activeKey={tab}
         logoHref={`/${school}`}
-        title="Smart Hall Pass"
-        subtitle="Admin Panel"
         items={tabs.map((t) => ({ key: t.id, label: t.label, icon: tabIcons[t.id], onClick: () => setTab(t.id) }))}
         bottom={[
           { key: 'site', label: 'View Site', href: `/${school}`, icon: I(<><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>) },
