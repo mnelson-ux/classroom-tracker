@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import Rail from '@/components/Rail'
 import StudentManager from '@/components/admin/StudentManager'
 import TeacherManager from '@/components/admin/TeacherManager'
 import RoomManager from '@/components/admin/RoomManager'
@@ -121,92 +122,87 @@ export default function AdminPage() {
     { id: 'requests', label: 'Requests' },
   ]
 
+  const I = (children: ReactNode) => (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+  )
+  const tabIcons: Record<Tab, ReactNode> = {
+    students: I(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /></>),
+    teachers: I(<><path d="M20 21v-2a4 4 0 0 0-3-3.87M4 21v-2a4 4 0 0 1 3-3.87" /><circle cx="12" cy="7" r="4" /></>),
+    rooms: I(<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />),
+    settings: I(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82 2 2 0 1 1-2.83 2.83 1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51 2 2 0 0 1-4 0 1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33 2 2 0 1 1-2.83-2.83 1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1 2 2 0 0 1 0-4 1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82 2 2 0 1 1 2.83-2.83 1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51 2 2 0 0 1 4 0 1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33 2 2 0 1 1 2.83 2.83 1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1 2 2 0 0 1 0 4 1.65 1.65 0 0 0-1.51 1Z" /></>),
+    protected: I(<><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>),
+    keepapart: I(<path d="m5 5 14 14M19 5 5 19" />),
+    history: I(<><path d="M3 3v5h5" /><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" /><path d="M12 7v5l4 2" /></>),
+    audit: I(<><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>),
+    requests: I(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />),
+  }
+
   return (
-    <div className="min-h-screen">
-      {autoResetNotice && (
-        <div className="bg-amber-100 px-6 py-3 text-center text-sm font-semibold text-amber-800">
-          ⏰ Automatic year-end reset ran — {autoResetNotice}
-          <button onClick={() => setAutoResetNotice('')} className="ml-3 underline">dismiss</button>
-        </div>
-      )}
-      {/* Top bar */}
-      <div className="border-b border-white/60 bg-white/70 px-6 py-4 backdrop-blur-lg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#7c6cff] to-[#4a3cc9] text-white shadow-[0_6px_16px_-4px_rgba(74,60,201,.7)]">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}><path d="M22 10 12 5 2 10l10 5 10-5Z" /><path d="M6 12v5c3 2.5 9 2.5 12 0v-5" /></svg>
-            </span>
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Rail
+        activeKey={tab}
+        logoHref={`/${school}`}
+        items={tabs.map((t) => ({ key: t.id, label: t.label, icon: tabIcons[t.id], onClick: () => setTab(t.id) }))}
+        bottom={[
+          { key: 'site', label: 'View Site', href: `/${school}`, icon: I(<><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>) },
+          { key: 'logout', label: 'Log Out', onClick: handleLogout, icon: I(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>) },
+        ]}
+      />
+
+      <main className="flex-1">
+        {autoResetNotice && (
+          <div className="bg-amber-100 px-6 py-3 text-center text-sm font-semibold text-amber-800">
+            ⏰ Automatic year-end reset ran — {autoResetNotice}
+            <button onClick={() => setAutoResetNotice('')} className="ml-3 underline">dismiss</button>
+          </div>
+        )}
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-ink">Admin Panel</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-ink">Admin Panel</h1>
               <p className="text-sm text-muted">Logged in as {auth.userName}</p>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
+            <div className="inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
               {SCHOOLS.map((s) => (
                 <button key={s.id} onClick={() => setSchool(s.id)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-brand-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
+                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
                   {s.label}
                 </button>
               ))}
             </div>
-            <a href={`/${school}`} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-ink transition hover:bg-gray-50">
-              View Site
-            </a>
-            <button onClick={handleLogout} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:brightness-105">
-              Log Out
-            </button>
+          </div>
+
+          <div key={tab} className="view-anim">
+            {tab === 'students' && (
+              <StudentManager students={students} token={auth.token!} school={school} onRefresh={loadAll} />
+            )}
+            {tab === 'teachers' && (
+              <TeacherManager teachers={teachers} rooms={rooms} token={auth.token!} school={school} onRefresh={loadAll} />
+            )}
+            {tab === 'rooms' && (
+              <RoomManager rooms={rooms} token={auth.token!} school={school} onRefresh={loadAll} />
+            )}
+            {tab === 'settings' && (
+              <SettingsManager settings={settings} token={auth.token!} school={school} onRefresh={loadAll} />
+            )}
+            {tab === 'protected' && (
+              <ProtectedTimeManager token={auth.token!} school={school} />
+            )}
+            {tab === 'keepapart' && (
+              <KeepApartManager students={students} token={auth.token!} school={school} />
+            )}
+            {tab === 'history' && (
+              <HistoryView token={auth.token!} students={students} school={school} />
+            )}
+            {tab === 'audit' && (
+              <AuditLog token={auth.token!} />
+            )}
+            {tab === 'requests' && (
+              <FeedbackManager token={auth.token!} />
+            )}
           </div>
         </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 py-6">
-        {/* Tab nav */}
-        <div className="mb-8 flex gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-card">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex-1 whitespace-nowrap rounded-lg py-2.5 text-sm font-semibold transition ${
-                tab === t.id
-                  ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab content */}
-        {tab === 'students' && (
-          <StudentManager students={students} token={auth.token!} school={school} onRefresh={loadAll} />
-        )}
-        {tab === 'teachers' && (
-          <TeacherManager teachers={teachers} rooms={rooms} token={auth.token!} school={school} onRefresh={loadAll} />
-        )}
-        {tab === 'rooms' && (
-          <RoomManager rooms={rooms} token={auth.token!} school={school} onRefresh={loadAll} />
-        )}
-        {tab === 'settings' && (
-          <SettingsManager settings={settings} token={auth.token!} school={school} onRefresh={loadAll} />
-        )}
-        {tab === 'protected' && (
-          <ProtectedTimeManager token={auth.token!} school={school} />
-        )}
-        {tab === 'keepapart' && (
-          <KeepApartManager students={students} token={auth.token!} school={school} />
-        )}
-        {tab === 'history' && (
-          <HistoryView token={auth.token!} students={students} school={school} />
-        )}
-        {tab === 'audit' && (
-          <AuditLog token={auth.token!} />
-        )}
-        {tab === 'requests' && (
-          <FeedbackManager token={auth.token!} />
-        )}
-      </div>
+      </main>
     </div>
   )
 }

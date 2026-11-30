@@ -326,6 +326,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               ))}
             </div>
           )}
+          <div key={view} className="view-anim">
           {view === 'home' && (
             <>
               {/* Hero banner */}
@@ -618,6 +619,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               {fbMsg && <p className={`mt-2 text-sm font-medium ${fbMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{fbMsg.text}</p>}
             </div>
           )}
+          </div>
         </div>
       </main>
 

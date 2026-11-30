@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import Rail from '@/components/Rail'
 import { SCHOOLS, isSchool, schoolLabel } from '@/lib/schools'
 import { nameMatches } from '@/lib/search'
 import type { AuthState } from '@/lib/types'
@@ -39,6 +40,7 @@ export default function ReportsPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [school, setSchool] = useState('hs')
   const [canSwitch, setCanSwitch] = useState(false) // only admins can switch schools
+  const [isAdmin, setIsAdmin] = useState(false)
   const [studentSearch, setStudentSearch] = useState('')
 
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function ReportsPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return
+        setIsAdmin(!!d.isAdmin)
         if (d.isAdmin || d.school === 'both') setCanSwitch(true)
         else if (d.school) { setCanSwitch(false); setSchool(d.school) }
       })
@@ -114,20 +117,42 @@ export default function ReportsPage() {
 
   const locationRows = ['Bathroom', 'Office', ...locations.filter((l) => !STANDARD.includes(l))]
 
+  const RI = (children: ReactNode) => (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+  )
+  const handleLogout = async () => {
+    try { if (auth?.token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${auth.token}` } }) } catch {}
+    localStorage.removeItem('auth')
+    window.location.href = '/'
+  }
+
   return (
-    <div className="min-h-screen">
-      <div className="border-b border-gray-200 bg-white px-6 py-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Reports</h1>
-            <p className="text-sm text-gray-500">Checkout activity by teacher</p>
-          </div>
-          <div className="flex items-center gap-3">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Rail
+        activeKey="reports"
+        logoHref={`/${school}`}
+        items={[
+          { key: 'board', label: 'Board', href: `/${school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
+          { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: RI(<><path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" /></>) },
+        ]}
+        bottom={[
+          ...(isAdmin ? [{ key: 'admin', label: 'Admin Panel', href: '/admin', icon: RI(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82 2 2 0 1 1-2.83 2.83 1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51 2 2 0 0 1-4 0 1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33 2 2 0 1 1-2.83-2.83 1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1 2 2 0 0 1 0-4 1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82 2 2 0 1 1 2.83-2.83 1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51 2 2 0 0 1 4 0 1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33 2 2 0 1 1 2.83 2.83 1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1 2 2 0 0 1 0 4 1.65 1.65 0 0 0-1.51 1Z" /></>) }] : []),
+          { key: 'logout', label: 'Log Out', onClick: handleLogout, icon: RI(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>) },
+        ]}
+      />
+
+      <main className="flex-1">
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-ink">Reports</h1>
+              <p className="text-sm text-muted">Checkout activity by teacher</p>
+            </div>
             {canSwitch ? (
-              <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
+              <div className="inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
                 {SCHOOLS.map((s) => (
                   <button key={s.id} onClick={() => setSchool(s.id)}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-white text-brand-ink shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>
+                    className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
                     {s.label}
                   </button>
                 ))}
@@ -135,14 +160,7 @@ export default function ReportsPage() {
             ) : (
               <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700">{schoolLabel(school)}</span>
             )}
-            <a href={`/${school}`} className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-900 transition hover:bg-gray-50">
-              Back to App
-            </a>
           </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 py-6">
         {/* Location filter + student search */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap gap-1 rounded-xl bg-white p-1 shadow-sm">
@@ -261,7 +279,8 @@ export default function ReportsPage() {
           Use the buttons above to filter by location. Tap a teacher row to see the per-student breakdown.
           &quot;Today&quot; resets at midnight; &quot;This Week&quot; starts Sunday; &quot;This Month&quot; starts the 1st.
         </p>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

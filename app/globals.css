@@ -137,10 +137,23 @@ select option {
   animation: shp-rowin 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* View switch (tabs/views) + full route transitions */
+@keyframes shp-viewin {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shp-pagein {
+  from { opacity: 0; transform: translateY(14px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+.view-anim { animation: shp-viewin 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.page-anim { animation: shp-pagein 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .shp-rail::before { animation: none; }
   .shp-rail-ind { transition: none; }
   .animate-rise { animation: none; opacity: 1; }
   .animate-rowin { animation: none; }
+  .view-anim, .page-anim { animation: none; }
   .hover-lift { transition: none; }
 }
