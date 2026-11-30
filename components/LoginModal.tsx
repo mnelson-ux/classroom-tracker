@@ -29,8 +29,9 @@ export default function LoginModal({ onSuccess, onClose }: Props) {
     const auth: AuthState = { isAuthenticated: true, userType: data.userType, userId: data.userId ?? null, userName: data.userName, token: data.token }
     localStorage.setItem('auth', JSON.stringify(auth))
     onSuccess(auth)
-    if (tab === 'admin') window.location.href = '/admin'
-    else onClose()
+    // Teachers and admins both land on the dashboard board; admins reach the
+    // management console from the "Admin Panel" icon in the sidebar.
+    onClose()
     setLoading(false)
   }
 
