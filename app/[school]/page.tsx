@@ -127,40 +127,37 @@ export default function SchoolHomePage() {
           alertMinutes={parseInt(settings.overtime_alert_minutes ?? '15')} />
       )}
 
-      {/* Header — modern branded bar with the Wildcats mark */}
-      <header className="sticky top-0 z-20 border-b border-black/5 bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-4">
-            <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5">
-              <img src="/logo.png" alt="Wildcats" className="h-14 w-14 object-contain" />
-            </span>
-            <div>
-              <h1 className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{pageTitle}</h1>
-              <p className="mt-2 flex items-center gap-2 text-sm font-medium text-muted">
-                <span className="font-semibold text-brand-ink">{schoolLabel(school)}</span>
-                <span className="h-1 w-1 rounded-full bg-faint" />
-                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" /><span className="tabular-nums">{clock}</span></span>
-              </p>
-            </div>
-          </div>
-          {auth?.isAuthenticated ? (
-            <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-muted sm:block">{auth.userName}</span>
-              <a href={`/reports?school=${school}`} className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Reports</a>
-              {auth.userType === 'admin' && (
-                <a href="/admin" className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Admin Panel</a>
-              )}
-              <button onClick={handleLogout} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Log Out</button>
-            </div>
-          ) : (
-            <button onClick={() => setShowLogin(true)} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Staff Login</button>
-          )}
-        </div>
-        <div className="h-1 w-full bg-gradient-to-r from-[#5b4be6] via-[#7c6cff] to-[#f5b800]" />
-      </header>
-
       <main className="mx-auto max-w-6xl px-4 py-8">
         <div className="mx-auto mb-6 max-w-2xl">
+          {/* Brand + status, placed on the page (no header bar) */}
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5">
+                <img src="/logo.png" alt="Wildcats" className="h-14 w-14 object-contain" />
+              </span>
+              <div>
+                <h1 className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{pageTitle}</h1>
+                <p className="mt-2 flex items-center gap-2 text-sm font-medium text-muted">
+                  <span className="font-semibold text-brand-ink">{schoolLabel(school)}</span>
+                  <span className="h-1 w-1 rounded-full bg-faint" />
+                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" /><span className="tabular-nums">{clock}</span></span>
+                </p>
+              </div>
+            </div>
+            {auth?.isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <span className="hidden text-sm text-muted sm:block">{auth.userName}</span>
+                <a href={`/reports?school=${school}`} className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Reports</a>
+                {auth.userType === 'admin' && (
+                  <a href="/admin" className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Admin Panel</a>
+                )}
+                <button onClick={handleLogout} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Log Out</button>
+              </div>
+            ) : (
+              <button onClick={() => setShowLogin(true)} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Staff Login</button>
+            )}
+          </div>
+
           <CheckoutPanel students={students} teachers={teachers}
             activeCheckouts={activeCheckouts} onCheckoutSuccess={(co, st) => setGreenScreen({ checkout: co, student: st })} />
         </div>
