@@ -17,7 +17,7 @@ interface Props {
 }
 
 const LOCATIONS = [
-  { name: 'Bathroom', color: '#f59e0b', icon: '💩' },
+  { name: 'Bathroom', color: '#f59e0b', icon: '🚽' },
   { name: 'Office', color: '#22c55e', icon: '🏫' },
   { name: 'Nurse', color: '#ef4444', icon: '🤒' },
   { name: 'Counselor', color: '#14b8a6', icon: '🫂' },
