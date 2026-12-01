@@ -17,38 +17,10 @@ interface Props {
 }
 
 const LOCATIONS = [
-  {
-    name: 'Bathroom', color: '#f59e0b', sub: 'Restroom',
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-        <line x1="12" y1="3.5" x2="12" y2="20.5" /><circle cx="7" cy="5.3" r="1.7" /><path d="M7 8v5M4.7 9.4h4.6M5.3 19.5 7 13.2l1.7 6.3" /><circle cx="17" cy="5.3" r="1.7" /><path d="M17 8 14.5 15h5zM15.9 15v4.5M18.1 15v4.5" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Office', color: '#22c55e', sub: 'Front desk',
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17" /><path d="M4 21h16M10 7.5h4M10 11.5h4M10 21v-4h4v4" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Nurse', color: '#ef4444', sub: 'Anonymous',
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Counselor', color: '#14b8a6', sub: 'By appt.',
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
-      </svg>
-    ),
-  },
+  { name: 'Bathroom', color: '#f59e0b', sub: 'Restroom', icon: '🚻' },
+  { name: 'Office', color: '#22c55e', sub: 'Front desk', icon: '🏢' },
+  { name: 'Nurse', color: '#ef4444', sub: 'Anonymous', icon: '🩺' },
+  { name: 'Counselor', color: '#14b8a6', sub: 'By appt.', icon: '💬' },
 ]
 
 const inputCls =
@@ -275,7 +247,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             return (
               <button key={l.name} onClick={() => setLocation(l.name)}
                 className={`glass-tile relative flex flex-col items-start gap-2.5 rounded-2xl p-4 text-left transition active:scale-[0.97] ${on ? 'ring-2 ring-[#5b4be6] shadow-[0_16px_34px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
-                <span className="grid h-11 w-11 place-items-center rounded-[14px] text-white shadow-md [&>svg]:h-5 [&>svg]:w-5" style={{ background: l.color }}>
+                <span className="grid h-12 w-12 place-items-center rounded-[14px] text-[26px] leading-none" style={{ background: l.color + '1f' }}>
                   {l.icon}
                 </span>
                 <span className="text-[15px] font-bold text-ink">{l.name}</span>
