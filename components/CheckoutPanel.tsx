@@ -232,9 +232,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="w-20 shrink-0 sm:w-24" aria-hidden />
             <div className="flex-1 text-center text-3xl font-extrabold leading-none tracking-tight tabular-nums text-ink sm:text-[40px]">{clock}</div>
-            <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5 sm:h-24 sm:w-24">
-              <img src="/logo.png" alt="Wildcats" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
-            </span>
+            <img src="/logo.png" alt="Wildcats" className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24" />
           </div>
         )}
         <h2 className="text-[32px] font-bold tracking-tight text-ink">Check Out</h2>
