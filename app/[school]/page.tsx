@@ -108,7 +108,6 @@ export default function SchoolHomePage() {
     return <TeacherTools token={auth.token} onLogout={handleLogout} initialSchool={school} />
   }
 
-  const pageTitle = settings.page_title ?? 'Smart Hall Pass'
   const teacherForGreenScreen = greenScreen ? teachers.find(t => t.id === greenScreen.checkout.teacher_id) : undefined
 
   if (loading) {
@@ -129,21 +128,9 @@ export default function SchoolHomePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         <div className="mx-auto mb-6 max-w-2xl">
-          {/* Brand + status, placed on the page (no header bar) */}
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5">
-                <img src="/logo.png" alt="Wildcats" className="h-14 w-14 object-contain" />
-              </span>
-              <div>
-                <h1 className="text-[26px] font-extrabold leading-none tracking-tight text-ink">{pageTitle}</h1>
-                <p className="mt-2 flex items-center gap-2 text-sm font-medium text-muted">
-                  <span className="font-semibold text-brand-ink">{schoolLabel(school)}</span>
-                  <span className="h-1 w-1 rounded-full bg-faint" />
-                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" /><span className="tabular-nums">{clock}</span></span>
-                </p>
-              </div>
-            </div>
+          {/* Slim top row — school + staff controls (logo & clock live in the box) */}
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <p className="text-sm font-semibold text-brand-ink">{schoolLabel(school)}</p>
             {auth?.isAuthenticated ? (
               <div className="flex items-center gap-3">
                 <span className="hidden text-sm text-muted sm:block">{auth.userName}</span>
@@ -159,7 +146,8 @@ export default function SchoolHomePage() {
           </div>
 
           <CheckoutPanel students={students} teachers={teachers}
-            activeCheckouts={activeCheckouts} onCheckoutSuccess={(co, st) => setGreenScreen({ checkout: co, student: st })} />
+            activeCheckouts={activeCheckouts} onCheckoutSuccess={(co, st) => setGreenScreen({ checkout: co, student: st })}
+            showBrand clock={clock} />
         </div>
 
         {!auth?.isAuthenticated && (

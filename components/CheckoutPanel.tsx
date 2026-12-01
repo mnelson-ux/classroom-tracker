@@ -11,6 +11,9 @@ interface Props {
   teachers: Teacher[]
   activeCheckouts: Checkout[]
   onCheckoutSuccess: (checkout: Checkout, student: Student) => void
+  // Kiosk-only branding: show the logo + live clock inside the box.
+  showBrand?: boolean
+  clock?: string
 }
 
 const LOCATIONS = [
@@ -51,7 +54,7 @@ const LOCATIONS = [
 const inputCls =
   'w-full rounded-xl glass-panel px-4 py-3 text-sm text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/35'
 
-export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess }: Props) {
+export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess, showBrand, clock }: Props) {
   const [search, setSearch] = useState('')
   const [studentId, setStudentId] = useState('')
   const [location, setLocation] = useState('')
@@ -224,7 +227,16 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
 
   return (
     <div className="overflow-hidden rounded-3xl co-wash shadow-card ring-1 ring-white/60">
-      <div className="px-7 pt-7">
+      <div className="px-7 pt-6">
+        {showBrand && (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="w-20 shrink-0 sm:w-24" aria-hidden />
+            <div className="flex-1 text-center text-3xl font-extrabold leading-none tracking-tight tabular-nums text-ink sm:text-[40px]">{clock}</div>
+            <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-black/5 sm:h-24 sm:w-24">
+              <img src="/logo.png" alt="Wildcats" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
+            </span>
+          </div>
+        )}
         <h2 className="text-[32px] font-bold tracking-tight text-ink">Check Out</h2>
         <p className="mt-1 text-sm text-muted">Find your name, choose where you&apos;re going, then pick your teacher.</p>
       </div>
