@@ -17,10 +17,10 @@ interface Props {
 }
 
 const LOCATIONS = [
-  { name: 'Bathroom', color: '#f59e0b', sub: 'Restroom', icon: '🚻' },
-  { name: 'Office', color: '#22c55e', sub: 'Front desk', icon: '🏢' },
-  { name: 'Nurse', color: '#ef4444', sub: 'Anonymous', icon: '🩺' },
-  { name: 'Counselor', color: '#14b8a6', sub: 'By appt.', icon: '💬' },
+  { name: 'Bathroom', color: '#f59e0b', icon: '💩' },
+  { name: 'Office', color: '#22c55e', icon: '🏫' },
+  { name: 'Nurse', color: '#ef4444', icon: '🤒' },
+  { name: 'Counselor', color: '#14b8a6', icon: '🫂' },
 ]
 
 const inputCls =
@@ -251,7 +251,6 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
                   {l.icon}
                 </span>
                 <span className="text-[15px] font-bold text-ink">{l.name}</span>
-                <span className="-mt-1.5 text-xs text-muted">{l.sub}</span>
                 {on && (
                   <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#5b4be6] text-white">
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3}><path d="M20 6 9 17l-5-5" /></svg>
