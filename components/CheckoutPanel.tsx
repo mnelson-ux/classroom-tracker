@@ -17,10 +17,10 @@ interface Props {
 }
 
 const LOCATIONS = [
-  { name: 'Bathroom', color: '#f59e0b', icon: '🚽' },
-  { name: 'Office', color: '#22c55e', icon: '🏫' },
+  { name: 'Bathroom', color: '#f59e0b', icon: '🧻' },
+  { name: 'Office', color: '#22c55e', icon: '🔔' },
   { name: 'Nurse', color: '#ef4444', icon: '🤒' },
-  { name: 'Counselor', color: '#14b8a6', icon: '🫂' },
+  { name: 'Counselor', color: '#14b8a6', icon: '💬' },
 ]
 
 const inputCls =
@@ -247,7 +247,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             return (
               <button key={l.name} onClick={() => setLocation(l.name)}
                 className={`glass-tile relative flex flex-col items-start gap-2.5 rounded-2xl p-4 text-left transition active:scale-[0.97] ${on ? 'ring-2 ring-[#5b4be6] shadow-[0_16px_34px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
-                <span className="grid h-12 w-12 place-items-center rounded-[14px] text-[26px] leading-none" style={{ background: l.color + '1f' }}>
+                <span className="grid h-12 w-12 place-items-center rounded-[14px] text-[26px] leading-none" style={{ background: l.color + '33' }}>
                   {l.icon}
                 </span>
                 <span className="text-[15px] font-bold text-ink">{l.name}</span>
