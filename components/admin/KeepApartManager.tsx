@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
 import { toast } from '@/components/Toast'
+import { displayName } from '@/lib/names'
 
 interface Pair {
   id: string
@@ -61,7 +62,7 @@ export default function KeepApartManager({ students, token, school }: { students
             <label className="mb-1 block text-xs font-semibold text-gray-600">Student A</label>
             <select value={a} onChange={(e) => setA(e.target.value)} className={select}>
               <option value="">Choose a student…</option>
-              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === b}>{s.name}</option>)}
+              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === b}>{displayName(s.name)}</option>)}
             </select>
           </div>
           <div className="hidden pb-2.5 text-center text-sm font-bold text-gray-400 sm:block">✕</div>
@@ -69,7 +70,7 @@ export default function KeepApartManager({ students, token, school }: { students
             <label className="mb-1 block text-xs font-semibold text-gray-600">Student B</label>
             <select value={b} onChange={(e) => setB(e.target.value)} className={select}>
               <option value="">Choose a student…</option>
-              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === a}>{s.name}</option>)}
+              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === a}>{displayName(s.name)}</option>)}
             </select>
           </div>
           <button onClick={add} disabled={!a || !b}
@@ -89,9 +90,9 @@ export default function KeepApartManager({ students, token, school }: { students
             {pairs.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-4">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                  <span className="font-semibold text-gray-900">{p.a?.name ?? 'Unknown'}</span>
+                  <span className="font-semibold text-gray-900">{p.a?.name ? displayName(p.a.name) : 'Unknown'}</span>
                   <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">keep apart</span>
-                  <span className="font-semibold text-gray-900">{p.b?.name ?? 'Unknown'}</span>
+                  <span className="font-semibold text-gray-900">{p.b?.name ? displayName(p.b.name) : 'Unknown'}</span>
                 </div>
                 <button onClick={() => remove(p.id)} className="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600">Remove</button>
               </li>

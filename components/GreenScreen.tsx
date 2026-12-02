@@ -5,6 +5,7 @@ import PinModal from './PinModal'
 import { useOvertimeAlert } from './useOvertimeAlert'
 import { useWakeLock } from './useWakeLock'
 import type { Checkout, Student, Teacher } from '@/lib/types'
+import { firstNameOf } from '@/lib/names'
 
 interface Props {
   checkout: Checkout
@@ -81,9 +82,7 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
     return null
   }
 
-  const firstName = student.name.includes(',')
-    ? student.name.split(',')[1]?.trim()
-    : student.name
+  const firstName = firstNameOf(student.name)
 
   return (
     <div className={`fixed inset-0 z-40 flex flex-col ${bgColor}`}>

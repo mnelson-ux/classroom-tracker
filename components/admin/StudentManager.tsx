@@ -5,6 +5,7 @@ import { nameMatches } from '@/lib/search'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
 import { toast } from '@/components/Toast'
+import { displayName } from '@/lib/names'
 
 interface Props {
   students: Student[]
@@ -291,7 +292,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                   </>
                 ) : (
                   <>
-                    <td className="px-4 py-3 font-medium text-gray-900">{s.name}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900" title={s.name}>{displayName(s.name)}</td>
                     <td className="px-4 py-3 capitalize text-gray-500">{s.gender}</td>
                     <td className="px-4 py-3">
                       {s.bathroom_limit_minutes != null ? (
@@ -310,12 +311,12 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <button onClick={() => startEdit(s)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-50">Edit</button>
-                        <button onClick={() => handleResetPin(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50">Reset PIN</button>
+                        <button onClick={() => handleResetPin(s.id, displayName(s.name))} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50">Reset PIN</button>
                         <button onClick={() => handleToggle(s.id, s.active)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50">
                           {s.active ? 'Deactivate' : 'Activate'}
                         </button>
-                        <button onClick={() => handleMove(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-soft">→ {schoolLabel(otherSchool)}</button>
-                        <button onClick={() => handleDelete(s.id, s.name)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
+                        <button onClick={() => handleMove(s.id, displayName(s.name))} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-soft">→ {schoolLabel(otherSchool)}</button>
+                        <button onClick={() => handleDelete(s.id, displayName(s.name))} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
                       </div>
                     </td>
                   </>

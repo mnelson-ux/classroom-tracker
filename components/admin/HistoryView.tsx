@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import type { Checkout, Student } from '@/lib/types'
+import { displayName } from '@/lib/names'
 
 interface Props {
   token: string
@@ -91,7 +92,7 @@ export default function HistoryView({ token, students, school }: Props) {
           <label className="mb-1 block text-xs font-semibold text-gray-500">Student</label>
           <select value={studentId} onChange={(e) => setStudentId(e.target.value)} className={inputCls}>
             <option value="">All students</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {students.map((s) => <option key={s.id} value={s.id}>{displayName(s.name)}</option>)}
           </select>
         </div>
         <div className="flex items-end">
@@ -119,7 +120,7 @@ export default function HistoryView({ token, students, school }: Props) {
               return (
                 <tr key={r.id} className={`transition hover:bg-gray-50 ${isLong ? 'bg-amber-50' : ''}`}>
                   <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">{s?.name ?? '—'}</p>
+                    <p className="font-medium text-gray-900">{s?.name ? displayName(s.name) : '—'}</p>
                     <p className="text-xs capitalize text-gray-500">{s?.gender}</p>
                   </td>
                   <td className="px-4 py-3 text-gray-500">{t?.name ?? '—'}</td>

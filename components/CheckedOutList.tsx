@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { Checkout } from '@/lib/types'
+import { displayName } from '@/lib/names'
 
 function elapsed(iso: string) {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
@@ -39,7 +40,7 @@ export default function CheckedOutList({ checkouts }: { checkouts: Checkout[] })
     return (
       <div className={`flex items-center justify-between rounded-xl border p-4 ${isLong ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-gray-50'}`}>
         <div className="min-w-0">
-          <p className="truncate font-semibold text-gray-900">{student?.name ?? 'Unknown'}</p>
+          <p className="truncate font-semibold text-gray-900">{student?.name ? displayName(student.name) : 'Unknown'}</p>
           <p className="text-xs text-gray-500">
             {teacher?.name ?? ''} · <span className="font-semibold text-brand-ink">{c.location}</span>
           </p>

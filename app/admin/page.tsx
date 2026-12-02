@@ -12,6 +12,7 @@ import KeepApartManager from '@/components/admin/KeepApartManager'
 import AuditLog from '@/components/admin/AuditLog'
 import { SCHOOLS } from '@/lib/schools'
 import type { AuthState, Student, Teacher, Room } from '@/lib/types'
+import { registerNames } from '@/lib/names'
 
 type Tab = 'students' | 'teachers' | 'rooms' | 'settings' | 'protected' | 'keepapart' | 'history' | 'audit'
 
@@ -80,6 +81,7 @@ export default function AdminPage() {
     }
 
     const [s, t, r, st] = await Promise.all([sRes.json(), tRes.json(), rRes.json(), stRes.json()])
+    if (Array.isArray(s)) registerNames(s.map((x: { name: string }) => x.name))
     setStudents(s)
     setTeachers(t)
     setRooms(r)

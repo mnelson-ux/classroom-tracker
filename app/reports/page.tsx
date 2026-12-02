@@ -6,6 +6,7 @@ import { ReportsSkeleton } from '@/components/Skeleton'
 import { SCHOOLS, isSchool, schoolLabel } from '@/lib/schools'
 import { nameMatches } from '@/lib/search'
 import type { AuthState } from '@/lib/types'
+import { registerNames, displayName } from '@/lib/names'
 
 interface Bucket { trips: number; minutes: number }
 type PeriodStats = Record<string, Bucket>
@@ -91,7 +92,7 @@ export default function ReportsPage() {
       .then((d) => {
         if (!d) return
         if (Array.isArray(d.teachers)) setTeachers(d.teachers)
-        if (Array.isArray(d.students)) setRoster(d.students)
+        if (Array.isArray(d.students)) { registerNames(d.students.map((x: StudentAgg) => x.student_name)); setRoster(d.students) }
         if (Array.isArray(d.locations)) setLocations(d.locations)
         if (d.byHour) setByHour(d.byHour)
         if (d.byLocation) setByLoc(d.byLocation)
@@ -196,8 +197,8 @@ export default function ReportsPage() {
         title="Smart Hall Pass"
         subtitle="Reports"
         commands={roster.map((st) => ({
-          id: `stu-${st.student_name}`, label: st.student_name, group: 'Students', hint: 'View report →',
-          run: () => { setStudentSearch(st.student_name.replace(/,/g, '')); window.scrollTo({ top: 0, behavior: 'smooth' }) },
+          id: `stu-${st.student_name}`, label: displayName(st.student_name), group: 'Students', hint: 'View report →',
+          run: () => { setStudentSearch(displayName(st.student_name).replace(/,/g, '')); window.scrollTo({ top: 0, behavior: 'smooth' }) },
         }))}
         items={[
           { key: 'board', label: 'Board', href: `/${school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
@@ -418,7 +419,7 @@ export default function ReportsPage() {
         {!loading && searching && studentSummaries.map((su) => (
           <div key={su.student_name} className="mb-6 overflow-x-auto rounded-2xl border border-[#c9c2f7] bg-white shadow-sm">
             <div className="border-b border-[#c9c2f7] bg-brand-soft px-4 py-3">
-              <h3 className="font-bold text-brand-ink">{su.student_name}</h3>
+              <h3 className="font-bold text-brand-ink">{displayName(su.student_name)}</h3>
               <p className="text-xs text-brand-ink">Total across all teachers</p>
             </div>
             <table className="w-full text-sm">
@@ -491,7 +492,7 @@ export default function ReportsPage() {
                     </tr>
                     {(searching || expanded[t.teacher_id]) && t.students.map((s) => (
                       <tr key={`${t.teacher_id}-${s.student_name}`} className="bg-gray-50/50">
-                        <td className="py-2 pl-12 pr-4 text-gray-700">{s.student_name}</td>
+                        <td className="py-2 pl-12 pr-4 text-gray-700">{displayName(s.student_name)}</td>
                         <Cell stats={s.today} loc={loc} />
                         <Cell stats={s.week} loc={loc} />
                         <Cell stats={s.month} loc={loc} />

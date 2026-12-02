@@ -1,10 +1,9 @@
 'use client'
 
 import type { QueueEntry } from '@/lib/types'
+import { firstNameOf } from '@/lib/names'
 
-function firstName(name: string) {
-  return name.includes(',') ? name.split(',')[1]?.trim() ?? name : name
-}
+const firstName = firstNameOf
 
 // Shows who's waiting for the Bathroom. The person at the top of each
 // list is "up next".

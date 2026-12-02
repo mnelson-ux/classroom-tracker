@@ -11,6 +11,7 @@ import { toast } from '@/components/Toast'
 import { DashboardSkeleton } from '@/components/Skeleton'
 import type { Command } from '@/components/CommandPalette'
 import type { Student, Teacher, Checkout, QueueEntry } from '@/lib/types'
+import { registerNames, displayName } from '@/lib/names'
 
 type View = 'home' | 'today' | 'issue' | 'excuse'
 
@@ -90,7 +91,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     ])
     const [s, t, c] = await Promise.all([sRes.json(), tRes.json(), cRes.json()])
     if (stale()) return
-    if (Array.isArray(s)) setStudents(s)
+    if (Array.isArray(s)) { registerNames(s.map((x: Student) => x.name)); setStudents(s) }
     if (Array.isArray(t)) setTeachers(t)
     if (Array.isArray(c)) setActive(c)
     setBoardLoaded(true)
@@ -124,7 +125,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const sendToNurse = async () => {
     setMsg(null)
     if (!nurseSchool) { setMsg({ text: 'Choose a student first so we know which school’s nurse to use', ok: false }); return }
-    const name = students.find((s) => s.id === studentId)?.name
+    const name = displayName(students.find((s) => s.id === studentId)?.name)
     const res = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'go', school: nurseSchool }) })
     const data = await res.json()
     if (!res.ok) { setMsg({ text: data.error ?? 'Could not create the pass', ok: false }); return }
@@ -186,14 +187,14 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     return students.filter((s) => !q || nameMatches(s.name, q))
   }, [students, search])
 
-  const selNameFor = (id: string) => students.find((s) => s.id === id)?.name
+  const selNameFor = (id: string) => displayName(students.find((s) => s.id === id)?.name)
 
   // ⌘K palette: quick actions + every student (→ Issue Pass, pre-selected).
   const paletteCommands = useMemo<Command[]>(() => [
     { id: 'act-issue', label: 'Issue a pass', group: 'Actions', keywords: 'new pass hall', run: () => setView('issue') },
     { id: 'act-excuse', label: 'Excuse a student', group: 'Actions', keywords: 'late kept', run: () => setView('excuse') },
     ...students.map((st) => ({
-      id: `stu-${st.id}`, label: st.name, group: 'Students', hint: 'Issue pass →',
+      id: `stu-${st.id}`, label: displayName(st.name), keywords: st.name, group: 'Students', hint: 'Issue pass →',
       run: () => { setStudentId(st.id); setSearch(''); setMsg(null); setView('issue') },
     })),
   ], [students])
@@ -245,7 +246,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   }
 
   const isAdmin = !!me?.isAdmin
-  const selName = students.find((s) => s.id === studentId)?.name
+  const selName = displayName(students.find((s) => s.id === studentId)?.name)
   const inputCls = 'w-full rounded-xl border border-hairline bg-white px-4 py-2.5 text-sm text-ink focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/20'
 
   // Live metrics for the dashboard hero + stat cards (all from real data).
@@ -273,7 +274,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const OutRow = (c: Checkout) => {
     const out = mins(c.check_out_time)
     const tone = out >= 10 ? { bg: 'var(--bad-soft)', fg: 'var(--bad)' } : out >= 6 ? { bg: 'var(--warn-soft)', fg: 'var(--warn)' } : { bg: 'var(--good-soft)', fg: 'var(--good)' }
-    const nm = (c.student as { name?: string } | undefined)?.name ?? 'Student'
+    const nm = displayName((c.student as { name?: string } | undefined)?.name) || 'Student'
     const te = (c.teacher as { name?: string } | undefined)?.name
     const color = destMeta(c.location)
     const special = c.pass_type === 'teacher_issued' ? 'Teacher pass' : c.pass_type === 'excuse' ? 'Excuse pass' : null
@@ -506,7 +507,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                         const fmt = (iso?: string | null) => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : ''
                         return (
                           <tr key={r.id} className={r.is_checked_out ? 'bg-amber-50/60' : ''}>
-                            <td className="px-3 py-2.5 font-medium text-gray-900">{st?.name ?? '—'}{isAdmin && r.school ? <span className="ml-1 text-[10px] font-bold text-gray-400">{String(r.school).toUpperCase()}</span> : null}</td>
+                            <td className="px-3 py-2.5 font-medium text-gray-900">{st?.name ? displayName(st.name) : '—'}{isAdmin && r.school ? <span className="ml-1 text-[10px] font-bold text-gray-400">{String(r.school).toUpperCase()}</span> : null}</td>
                             <td className="px-3 py-2.5 text-brand-ink">{r.location}</td>
                             <td className="px-3 py-2.5 text-gray-500">{te?.name ?? '—'}</td>
                             <td className="px-3 py-2.5 text-gray-600">{fmt(r.check_out_time)}</td>
@@ -545,7 +546,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                   {search.trim() && (
                     <div className="mt-1 max-h-44 overflow-y-auto rounded-xl border border-gray-200 bg-white">
                       {filteredStudents.slice(0, 40).map((s) => (
-                        <button key={s.id} onClick={() => { setStudentId(s.id); setSearch('') }} className="block w-full px-4 py-2 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
+                        <button key={s.id} onClick={() => { setStudentId(s.id); setSearch('') }} className="block w-full px-4 py-2 text-left text-sm text-gray-900 hover:bg-brand-soft">{displayName(s.name)}</button>
                       ))}
                       {filteredStudents.length === 0 && <p className="px-4 py-2 text-sm text-gray-400">No match</p>}
                     </div>
@@ -593,7 +594,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-600">Student</label>
               <select value={exStudentId} onChange={(e) => setExStudentId(e.target.value)} className={`mb-4 ${inputCls}`}>
                 <option value="">Choose a student</option>
-                {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {students.map((s) => <option key={s.id} value={s.id}>{displayName(s.name)}</option>)}
               </select>
 
               <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-600">Reason</label>

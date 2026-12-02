@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import PinModal from './PinModal'
 import { nameMatches } from '@/lib/search'
 import type { Student, Checkout } from '@/lib/types'
+import { displayName, firstNameOf } from '@/lib/names'
 
 // Lets a student look up and display their own active pass by name + PIN.
 export default function MyPassModal({
@@ -35,7 +36,7 @@ export default function MyPassModal({
   }
 
   if (studentId && selected) {
-    const first = selected.name.split(',')[1]?.trim() ?? selected.name
+    const first = firstNameOf(selected.name)
     return <PinModal title={`Show pass — ${first}`} onSubmit={submit} onClose={() => setStudentId('')} />
   }
 
@@ -49,7 +50,7 @@ export default function MyPassModal({
         <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-gray-200">
           {filtered.slice(0, 50).map((s) => (
             <button key={s.id} onClick={() => setStudentId(s.id)}
-              className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
+              className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{displayName(s.name)}</button>
           ))}
           {filtered.length === 0 && <p className="px-4 py-3 text-sm text-gray-400">No match</p>}
         </div>

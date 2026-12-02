@@ -5,6 +5,7 @@ import PinModal from './PinModal'
 import NursePass from './NursePass'
 import { nameMatches } from '@/lib/search'
 import type { Student, Teacher, Checkout } from '@/lib/types'
+import { displayName, firstNameOf } from '@/lib/names'
 
 interface Props {
   students: Student[]
@@ -54,7 +55,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
   }, [students, search])
   const sorted = useMemo(() => [...students].sort((a, b) => a.name.localeCompare(b.name)), [students])
   const selectedStudent = students.find((s) => s.id === studentId)
-  const firstName = selectedStudent ? selectedStudent.name.split(',')[1]?.trim() ?? selectedStudent.name : ''
+  const firstName = selectedStudent ? firstNameOf(selectedStudent.name) : ''
 
   const flash = (text: string, type: 'error' | 'warn' | 'ok' = 'warn') => {
     setMessage({ text, type })
@@ -110,7 +111,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
 
   // Nurse: verify PIN, then either go (anonymous) or offer the anonymous line.
   const submitNurse = async (pin: string): Promise<string | null> => {
-    const nm = selectedStudent?.name ?? ''
+    const nm = displayName(selectedStudent?.name)
     const sc = selectedStudent?.school ?? ''
     const res = await fetch('/api/nurse', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -225,18 +226,18 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
                 <p className="px-4 py-3 text-sm text-gray-400">No students match “{search}”.</p>
               ) : (
                 filtered.map((s) => (
-                  <button key={s.id} type="button" onClick={() => { setStudentId(s.id); setSearch(s.name); setFocused(false) }}
-                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{s.name}</button>
+                  <button key={s.id} type="button" onClick={() => { setStudentId(s.id); setSearch(displayName(s.name)); setFocused(false) }}
+                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{displayName(s.name)}</button>
                 ))
               )}
             </div>
           )}
         </div>
         <select value={studentId}
-          onChange={(e) => { const id = e.target.value; setStudentId(id); setSearch(students.find((s) => s.id === id)?.name ?? '') }}
+          onChange={(e) => { const id = e.target.value; setStudentId(id); setSearch(displayName(students.find((s) => s.id === id)?.name)) }}
           className={`mb-6 ${inputCls}`}>
           <option value="">…or pick from the list</option>
-          {sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {sorted.map((s) => <option key={s.id} value={s.id}>{displayName(s.name)}</option>)}
         </select>
 
         {/* Location tiles */}

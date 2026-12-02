@@ -12,6 +12,7 @@ import TeacherTools from '@/components/TeacherTools'
 import MyPassModal from '@/components/MyPassModal'
 import { primeAudio } from '@/lib/passAudio'
 import type { Student, Teacher, Checkout, Settings, AuthState } from '@/lib/types'
+import { registerNames } from '@/lib/names'
 
 function useClock() {
   const [time, setTime] = useState('')
@@ -54,7 +55,7 @@ export default function SchoolHomePage() {
         sRes.json().catch(() => []), tRes.json().catch(() => []),
         cRes.json().catch(() => []), stRes.json().catch(() => ({})),
       ])
-      if (Array.isArray(s)) setStudents(s)
+      if (Array.isArray(s)) { registerNames(s.map((x: { name: string }) => x.name)); setStudents(s) }
       if (Array.isArray(t)) setTeachers(t)
       if (Array.isArray(c)) setActiveCheckouts(c)
       if (st && typeof st === 'object' && !st.error) setSettings(st)
