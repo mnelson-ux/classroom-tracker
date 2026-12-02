@@ -37,7 +37,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const [ready, setReady] = useState(false)
   const [me, setMe] = useState<{ isAdmin: boolean; teacherId: string | null; name: string; school: string | null } | null>(null)
   const [view, setView] = useState<View>('home')
-  const [adminSchool, setAdminSchool] = useState(initialSchool ?? 'hs')
+  // null = not picked yet → admins default to 'all', both-school teachers to the URL's school.
+  const [adminSchool, setAdminSchool] = useState<string | null>(null)
 
   const [students, setStudents] = useState<Student[]>([])
   const [teachers, setTeachers] = useState<Teacher[]>([])
@@ -63,7 +64,14 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
 
   // Admins and "both-school" teachers can pick a school; others are pinned to their own.
   const canSwitch = !!me && (me.isAdmin || me.school === 'both')
-  const school = me ? (canSwitch ? adminSchool : (me.school ?? '')) : ''
+  // 'all' (admins only) shows both schools together.
+  const school = me
+    ? me.isAdmin ? (adminSchool ?? 'all')
+    : canSwitch ? (adminSchool ?? initialSchool ?? 'hs')
+    : (me.school ?? '')
+    : ''
+  const isAll = school === 'all'
+  const schoolOptions = me?.isAdmin ? [{ id: 'all', label: 'All' }, ...SCHOOLS] : SCHOOLS
   const authHeaders = useMemo(() => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }), [token])
 
   // Everything on the dashboard follows the selected school (admins pick it with
@@ -73,10 +81,12 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const loadBoard = useCallback(async (sc: string) => {
     latestSchool.current = sc
     const stale = () => latestSchool.current !== sc
+    const all = sc === 'all'
+    const q = all ? '' : `school=${sc}&` // no filter = both schools
     const [sRes, tRes, cRes] = await Promise.all([
-      fetch(`/api/students?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
-      fetch(`/api/teachers?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
-      fetch(`/api/checkouts?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`/api/students?${q}ts=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`/api/teachers?${q}ts=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`/api/checkouts?${q}ts=${Date.now()}`, { cache: 'no-store' }),
     ])
     const [s, t, c] = await Promise.all([sRes.json(), tRes.json(), cRes.json()])
     if (stale()) return
@@ -86,15 +96,15 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     setBoardLoaded(true)
 
     // Trips per day, last 14 days — feeds the dashboard sparkline.
-    fetch(`/api/stats/daily?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
+    fetch(`/api/stats/daily?${q}ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).then((d) => { if (!stale() && d && Array.isArray(d.days)) setDaily(d.days) }).catch(() => {})
 
     // Today's checkouts (most recent first).
-    fetch(`/api/today?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
+    fetch(`/api/today?${q}ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
       .then((r) => r.json()).then((d) => { if (!stale() && Array.isArray(d)) setTodayList(d) }).catch(() => {})
 
-    // Waiting line + anonymous nurse counts for this school.
-    const schools = [sc]
+    // Waiting line + anonymous nurse counts — per school (both when 'all').
+    const schools: string[] = all ? SCHOOLS.map((x) => x.id) : [sc]
     const [qResults, nResults] = await Promise.all([
       Promise.all(schools.map((x) => fetch(`/api/queue?school=${x}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' }).then((r) => r.json()).catch(() => []))),
       Promise.all(schools.map((x) => fetch(`/api/nurse?school=${x}&ts=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null))),
@@ -109,13 +119,16 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     setQueueBySchool(qmap); setNurseBySchool(nmap)
   }, [authHeaders])
 
+  // The nurse is per school: in 'All' use the chosen student's school.
+  const nurseSchool = isAll ? (students.find((s) => s.id === studentId)?.school ?? '') : school
   const sendToNurse = async () => {
     setMsg(null)
+    if (!nurseSchool) { setMsg({ text: 'Choose a student first so we know which school’s nurse to use', ok: false }); return }
     const name = students.find((s) => s.id === studentId)?.name
-    const res = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'go', school }) })
+    const res = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'go', school: nurseSchool }) })
     const data = await res.json()
     if (!res.ok) { setMsg({ text: data.error ?? 'Could not create the pass', ok: false }); return }
-    if (data.state === 'out') { setNursePass({ token: data.token, school, name: name?.trim() || 'Student' }); setStudentId(''); setSearch(''); loadBoard(school); toast('Nurse pass created') }
+    if (data.state === 'out') { setNursePass({ token: data.token, school: nurseSchool, name: name?.trim() || 'Student' }); setStudentId(''); setSearch(''); loadBoard(school); toast('Nurse pass created') }
     else setMsg({ text: `The nurse is at capacity right now (${data.waiting ?? 0} waiting). Please try again shortly.`, ok: false })
   }
 
@@ -299,7 +312,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           { key: 'excuse', label: 'Excuse Student', icon: icons.edit, onClick: () => setView('excuse') },
         ]}
         bottom={[
-          { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: icons.chart },
+          { key: 'reports', label: 'Reports', href: `/reports?school=${isAll ? 'hs' : school}`, icon: icons.chart },
           ...(isAdmin ? [{ key: 'admin', label: 'Admin Panel', href: '/admin', icon: icons.settings }] : []),
           { key: 'logout', label: 'Log Out', onClick: onLogout, icon: icons.logout },
         ]}
@@ -309,9 +322,9 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
         <div className="mx-auto max-w-4xl">
           {canSwitch && (
             <div className="mb-6 inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
-              {SCHOOLS.map((s) => (
+              {schoolOptions.map((s) => (
                 <button key={s.id} onClick={() => setAdminSchool(s.id)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${adminSchool === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
+                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
                   {s.label}
                 </button>
               ))}
@@ -377,13 +390,33 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                 </div>
                 {active.length === 0 ? (
                   <div className="py-10 text-center"><div className="text-3xl text-gray-300">✓</div><p className="mt-2 text-sm text-muted">No students are out right now.</p></div>
+                ) : isAll ? (
+                  <div className="grid gap-5 md:grid-cols-2 md:divide-x md:divide-[color:var(--line)]">
+                    {SCHOOLS.map((sc) => {
+                      const list = active.filter((c) => c.school === sc.id)
+                      const chip = sc.id === 'ms' ? 'bg-teal-100 text-teal-700' : 'bg-indigo-100 text-indigo-700'
+                      return (
+                        <div key={sc.id} className="md:px-2 md:first:pl-0 md:last:pr-0">
+                          <div className="mb-2 flex items-center gap-2 px-2.5">
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${chip}`}>{sc.label}</span>
+                            <span className="text-xs text-faint">{list.length} out</span>
+                          </div>
+                          {list.length === 0 ? (
+                            <p className="px-2.5 py-6 text-center text-sm italic text-faint">None out</p>
+                          ) : (
+                            <div className="flex flex-col">{list.map(OutRow)}</div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 ) : (
                   <div className="flex flex-col">{active.map(OutRow)}</div>
                 )}
               </section>
 
               {(() => {
-                const schools = [school]
+                const schools: string[] = isAll ? SCHOOLS.map((x) => x.id) : [school]
                 const anyNurse = schools.some((sc) => (nurseBySchool[sc]?.out || 0) > 0 || (nurseBySchool[sc]?.waiting || 0) > 0)
                 if (!anyNurse) return null
                 return (
@@ -401,7 +434,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                         return (
                           <div key={sc} className="flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-white px-3 py-2 text-sm">
                             <span className="font-semibold text-gray-800">
-                              {'At the nurse: '}{n.out}{n.waiting > 0 ? ` · ${n.waiting} waiting` : ''}
+                              {isAll ? `${schoolLabel(sc)}: ` : 'At the nurse: '}{n.out}{n.waiting > 0 ? ` · ${n.waiting} waiting` : ''}
                               {n.oldest ? <span className={`ml-2 text-xs font-normal ${stale ? 'font-semibold text-amber-600' : 'text-gray-400'}`}>· oldest {ageMin}m ago{stale ? ' ⚠' : ''}</span> : null}
                             </span>
                             <div className="flex shrink-0 gap-2">
@@ -416,10 +449,28 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                 )
               })()}
 
-              {(queueBySchool[school]?.length ?? 0) > 0 && (
-                <div className="mt-8">
-                  <QueuePanel queue={queueBySchool[school] ?? []} onLeave={leaveQueue} />
-                </div>
+              {isAll ? (
+                SCHOOLS.some((sc) => (queueBySchool[sc.id]?.length ?? 0) > 0) && (
+                  <div className="mt-8 grid gap-4 md:grid-cols-2">
+                    {SCHOOLS.map((sc) => {
+                      const q = queueBySchool[sc.id] ?? []
+                      return q.length === 0 ? (
+                        <div key={sc.id} className="rounded-2xl border border-dashed border-gray-200 bg-white/50 p-5">
+                          <p className="text-sm font-bold text-gray-500">⏳ {sc.label} · Waiting Line</p>
+                          <p className="mt-2 text-sm italic text-gray-400">No one waiting.</p>
+                        </div>
+                      ) : (
+                        <QueuePanel key={sc.id} queue={q} onLeave={leaveQueue} title={`${sc.label} · Waiting Line`} />
+                      )
+                    })}
+                  </div>
+                )
+              ) : (
+                (queueBySchool[school]?.length ?? 0) > 0 && (
+                  <div className="mt-8">
+                    <QueuePanel queue={queueBySchool[school] ?? []} onLeave={leaveQueue} />
+                  </div>
+                )
               )}
 
               <h2 className="mb-4 mt-8 text-2xl font-bold text-gray-900">Check Out a Student</h2>
@@ -528,7 +579,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               )}
 
               {dest.mode === 'nurse' ? (
-                <button onClick={sendToNurse} className="mt-2 w-full rounded-2xl bg-red-500 py-3.5 text-base font-bold text-white hover:bg-red-600">Give Nurse Pass{canSwitch ? ` (${schoolLabel(school)})` : ''}</button>
+                <button onClick={sendToNurse} className="mt-2 w-full rounded-2xl bg-red-500 py-3.5 text-base font-bold text-white hover:bg-red-600">Give Nurse Pass{canSwitch && nurseSchool ? ` (${schoolLabel(nurseSchool)})` : ''}</button>
               ) : (
                 <button onClick={issuePass} className="mt-2 w-full rounded-2xl bg-brand py-3.5 text-base font-bold text-white hover:brightness-105">Issue Pass</button>
               )}
