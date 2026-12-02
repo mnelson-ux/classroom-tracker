@@ -46,7 +46,7 @@ export default function ReportsPage() {
   const [studentSearch, setStudentSearch] = useState('')
   const [byHour, setByHour] = useState<Record<string, number[]>>({})
   const [byLoc, setByLoc] = useState<Record<string, PeriodStats>>({})
-  const [chartPeriod, setChartPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week')
+  const [chartPeriod, setChartPeriod] = useState<'today' | 'week' | 'month' | 'all'>('month')
   const [byDow, setByDow] = useState<Record<string, number[]>>({})
   const [overtime, setOvertime] = useState<Record<string, { name: string; trips: number; over: number }[]>>({})
   const [trend, setTrend] = useState<{ week: string; trips: number; avgMin: number | null }[]>([])
@@ -155,8 +155,11 @@ export default function ReportsPage() {
     .sort((a, b) => b.trips - a.trips)
   const maxLoc = Math.max(1, ...locBars.map((l) => l.trips))
 
-  // Day of week — school days only (Mon–Fri).
-  const dowCounts = byDow[chartPeriod] ?? []
+  // Day of week — school days only (Mon–Fri). A weekday pattern needs several
+  // weeks, so for Today/Week (which only cover part of one week) fall back to a
+  // broader window instead of showing a half-empty week.
+  const dowPeriod = chartPeriod === 'today' || chartPeriod === 'week' ? 'month' : chartPeriod
+  const dowCounts = byDow[dowPeriod] ?? []
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   const dowIdx = [1, 2, 3, 4, 5] // school days only; weekend trips are tests and excluded server-side
   const maxDow = Math.max(1, ...dowIdx.map((d) => dowCounts[d] ?? 0))
@@ -270,8 +273,11 @@ export default function ReportsPage() {
             {/* Day of week */}
             <div className="shp-card p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-sm font-bold text-ink">Checkouts by day of week</h3>
-                {dowCounts.some((v) => v > 0) && <span className="text-xs text-muted">Busiest: <b className="text-ink">{DOW[busiestDow]}</b></span>}
+                <div>
+                  <h3 className="text-sm font-bold text-ink">Checkouts by day of week</h3>
+                  <p className="text-xs text-muted">{dowPeriod === 'all' ? 'All time' : 'This month'}{dowPeriod !== chartPeriod ? ' · a weekday pattern needs several weeks' : ''}</p>
+                </div>
+                {dowCounts.some((v) => v > 0) && <span className="shrink-0 text-xs text-muted">Busiest: <b className="text-ink">{DOW[busiestDow]}</b></span>}
               </div>
               <div className="mt-5 flex h-36 items-stretch gap-3">
                 {dowIdx.map((d) => {
