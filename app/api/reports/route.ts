@@ -64,6 +64,11 @@ export async function GET(request: Request) {
   const teachers: Record<string, TeacherAgg> = {}
   const locationSet = new Set<string>()
 
+  // Hour-of-day histogram and per-location totals, per period.
+  const emptyHours = () => Array<number>(24).fill(0)
+  const byHour: Record<string, number[]> = { today: emptyHours(), week: emptyHours(), month: emptyHours(), all: emptyHours() }
+  const byLocation: Record<string, PeriodStats> = { today: {}, week: {}, month: {}, all: {} }
+
   // Cross-teacher per-student totals, seeded with the whole roster (zeros).
   const studentTotals: Record<string, StudentAgg> = {}
   for (const r of (roster ?? []) as any[]) {
@@ -90,10 +95,11 @@ export async function GET(request: Request) {
     if (!studentTotals[sName]) studentTotals[sName] = { student_name: sName, today: {}, week: {}, month: {}, all: {} }
     const st = studentTotals[sName]
 
-    addTo(t.all, location, mins); addTo(s.all, location, mins); addTo(st.all, location, mins)
-    if (when && when >= monthStart) { addTo(t.month, location, mins); addTo(s.month, location, mins); addTo(st.month, location, mins) }
-    if (when && when >= weekStart) { addTo(t.week, location, mins); addTo(s.week, location, mins); addTo(st.week, location, mins) }
-    if (when && when >= todayStart) { addTo(t.today, location, mins); addTo(s.today, location, mins); addTo(st.today, location, mins) }
+    const hr = when ? when.getHours() : null
+    addTo(t.all, location, mins); addTo(s.all, location, mins); addTo(st.all, location, mins); addTo(byLocation.all, location, mins); if (hr != null) byHour.all[hr]++
+    if (when && when >= monthStart) { addTo(t.month, location, mins); addTo(s.month, location, mins); addTo(st.month, location, mins); addTo(byLocation.month, location, mins); if (hr != null) byHour.month[hr]++ }
+    if (when && when >= weekStart) { addTo(t.week, location, mins); addTo(s.week, location, mins); addTo(st.week, location, mins); addTo(byLocation.week, location, mins); if (hr != null) byHour.week[hr]++ }
+    if (when && when >= todayStart) { addTo(t.today, location, mins); addTo(s.today, location, mins); addTo(st.today, location, mins); addTo(byLocation.today, location, mins); if (hr != null) byHour.today[hr]++ }
   }
 
   const result = Object.values(teachers)
@@ -106,7 +112,7 @@ export async function GET(request: Request) {
   const students = Object.values(studentTotals).sort((a, b) => a.student_name.localeCompare(b.student_name))
 
   await logAudit(request, { action: 'reports.access', entity: 'checkouts', detail: 'Viewed student reports', school })
-  return NextResponse.json({ teachers: result, students, locations: Array.from(locationSet).sort() }, {
+  return NextResponse.json({ teachers: result, students, locations: Array.from(locationSet).sort(), byHour, byLocation }, {
     headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
   })
 }

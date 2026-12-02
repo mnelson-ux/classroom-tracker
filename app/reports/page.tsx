@@ -42,6 +42,9 @@ export default function ReportsPage() {
   const [canSwitch, setCanSwitch] = useState(false) // only admins can switch schools
   const [isAdmin, setIsAdmin] = useState(false)
   const [studentSearch, setStudentSearch] = useState('')
+  const [byHour, setByHour] = useState<Record<string, number[]>>({})
+  const [byLoc, setByLoc] = useState<Record<string, PeriodStats>>({})
+  const [chartPeriod, setChartPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week')
 
   useEffect(() => {
     // Default the school from the ?school= param the site link passes in.
@@ -86,6 +89,8 @@ export default function ReportsPage() {
         if (Array.isArray(d.teachers)) setTeachers(d.teachers)
         if (Array.isArray(d.students)) setRoster(d.students)
         if (Array.isArray(d.locations)) setLocations(d.locations)
+        if (d.byHour) setByHour(d.byHour)
+        if (d.byLocation) setByLoc(d.byLocation)
       })
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -116,6 +121,31 @@ export default function ReportsPage() {
     : []
 
   const locationRows = ['Bathroom', 'Office', ...locations.filter((l) => !STANDARD.includes(l))]
+
+  // Chart data (driven by the period toggle)
+  const HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+  const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'a' : 'p'}`
+  const hourCounts = byHour[chartPeriod] ?? []
+  const maxHour = Math.max(1, ...HOURS.map((h) => hourCounts[h] ?? 0))
+  const teacherBars = teachers
+    .map((t) => ({ name: t.teacher_name, trips: t[chartPeriod]?.Total?.trips ?? 0 }))
+    .filter((t) => t.trips > 0)
+    .sort((a, b) => b.trips - a.trips)
+    .slice(0, 8)
+  const maxTeacher = Math.max(1, ...teacherBars.map((t) => t.trips))
+  const destColor = (loc: string) => {
+    const k = loc.toLowerCase()
+    if (k.includes('bath')) return '#f59e0b'
+    if (k.includes('office')) return '#22c55e'
+    if (k.includes('nurse')) return '#ef4444'
+    if (k.includes('couns')) return '#14b8a6'
+    return '#5b4be6'
+  }
+  const locBars = Object.entries(byLoc[chartPeriod] ?? {})
+    .filter(([k]) => k !== 'Total')
+    .map(([name, b]) => ({ name, trips: (b as Bucket).trips }))
+    .sort((a, b) => b.trips - a.trips)
+  const maxLoc = Math.max(1, ...locBars.map((l) => l.trips))
 
   const RI = (children: ReactNode) => (
     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
@@ -163,6 +193,79 @@ export default function ReportsPage() {
               <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700">{schoolLabel(school)}</span>
             )}
           </div>
+        {/* Trends — charts */}
+        <div className="mb-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-ink">Trends</h2>
+            <div className="inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
+              {(['today', 'week', 'month', 'all'] as const).map((p) => (
+                <button key={p} onClick={() => setChartPeriod(p)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${chartPeriod === p ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
+                  {p === 'all' ? 'All time' : p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Time of day */}
+          <div className="shp-card mb-4 p-5">
+            <h3 className="text-sm font-bold text-ink">Checkouts by time of day</h3>
+            <p className="text-xs text-muted">When students leave class</p>
+            <div className="mt-5 flex h-44 items-end gap-2">
+              {HOURS.map((h) => {
+                const v = hourCounts[h] ?? 0
+                const pct = Math.round((v / maxHour) * 100)
+                return (
+                  <div key={h} className="flex flex-1 flex-col items-center gap-1.5" title={`${hourLabel(h)} — ${v} checkout${v === 1 ? '' : 's'}`}>
+                    <span className="text-[10px] font-semibold tabular-nums text-muted">{v || ''}</span>
+                    <div className="flex w-full flex-1 items-end">
+                      <div className="w-full rounded-t-lg bg-brand/85 transition-[height] duration-500" style={{ height: `${v ? Math.max(pct, 3) : 0}%` }} />
+                    </div>
+                    <span className="text-[10px] text-faint">{hourLabel(h)}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* By teacher */}
+            <div className="shp-card p-5">
+              <h3 className="mb-4 text-sm font-bold text-ink">Checkouts by teacher</h3>
+              {teacherBars.length === 0 ? (
+                <p className="py-6 text-center text-sm italic text-faint">No data for this period.</p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {teacherBars.map((tb) => (
+                    <div key={tb.name} className="flex items-center gap-3">
+                      <span className="w-28 shrink-0 truncate text-xs font-medium text-ink">{tb.name}</span>
+                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--card-sub)]"><div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.max((tb.trips / maxTeacher) * 100, 4)}%` }} /></div>
+                      <span className="w-7 shrink-0 text-right text-xs font-semibold tabular-nums text-muted">{tb.trips}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* By destination */}
+            <div className="shp-card p-5">
+              <h3 className="mb-4 text-sm font-bold text-ink">Checkouts by destination</h3>
+              {locBars.length === 0 ? (
+                <p className="py-6 text-center text-sm italic text-faint">No data for this period.</p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {locBars.map((lb) => (
+                    <div key={lb.name} className="flex items-center gap-3">
+                      <span className="w-24 shrink-0 truncate text-xs font-medium text-ink">{lb.name}</span>
+                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--card-sub)]"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max((lb.trips / maxLoc) * 100, 4)}%`, background: destColor(lb.name) }} /></div>
+                      <span className="w-7 shrink-0 text-right text-xs font-semibold tabular-nums text-muted">{lb.trips}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Location filter + student search */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap gap-1 rounded-xl bg-white p-1 shadow-sm">
