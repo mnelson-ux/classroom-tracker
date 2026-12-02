@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import PinModal from './PinModal'
+import Portal from './Portal'
 import NursePass from './NursePass'
 import { nameMatches } from '@/lib/search'
 import type { Student, Teacher, Checkout } from '@/lib/types'
@@ -25,7 +26,10 @@ const LOCATIONS = [
 ]
 
 const inputCls =
-  'w-full rounded-xl glass-panel px-4 py-3 text-sm text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/35'
+  'frost-field w-full rounded-2xl px-[18px] py-3.5 text-base font-medium text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/35'
+// Native selects get a custom chevron so they match the frosted fields.
+const selectCls = `${inputCls} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236a7080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[length:18px] bg-[right_18px_center] bg-no-repeat pr-12`
+const labelCls = 'mb-2 block text-[13px] font-bold uppercase tracking-wide text-gray-600'
 
 export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess, showBrand, clock }: Props) {
   const [search, setSearch] = useState('')
@@ -199,8 +203,8 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
   const ready = !!(studentId && location && teacherId)
 
   return (
-    <div className="overflow-hidden rounded-3xl co-wash shadow-card ring-1 ring-white/60">
-      <div className="px-7 pt-6">
+    <div className="frost-card overflow-hidden rounded-[32px]">
+      <div className="frost-head px-7 pt-6 sm:px-10 sm:pt-8">
         {showBrand && (
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="w-20 shrink-0 sm:w-24" aria-hidden />
@@ -208,20 +212,20 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             <img src="/logo.png" alt="Wildcats" className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24" />
           </div>
         )}
-        <h2 className="text-[32px] font-bold tracking-tight text-ink">Check Out</h2>
-        <p className="mt-1 text-sm text-muted">Find your name, choose where you&apos;re going, then pick your teacher.</p>
+        <h2 className="text-[32px] font-bold tracking-tight text-ink sm:text-[38px]">Check Out</h2>
+        <p className="mt-1 text-sm text-muted sm:text-base">Find your name, choose where you&apos;re going, then pick your teacher.</p>
       </div>
 
-      <div className="px-7 pb-7 pt-5">
+      <div className="px-7 pb-7 pt-6 sm:px-10 sm:pb-10">
         {/* Name */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Your Name</label>
+        <label className={labelCls}>Your Name</label>
         <div className="relative mb-3">
           <input type="text" value={search}
             onChange={(e) => { setSearch(e.target.value); setStudentId(''); setFocused(true) }}
             onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
             placeholder="Type your name…" className={inputCls} />
           {focused && !studentId && (
-            <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+            <div className="frost-sheet absolute z-20 mt-1.5 max-h-64 w-full overflow-y-auto rounded-2xl">
               {filtered.length === 0 ? (
                 <p className="px-4 py-3 text-sm text-gray-400">No students match “{search}”.</p>
               ) : (
@@ -235,23 +239,24 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
         </div>
         <select value={studentId}
           onChange={(e) => { const id = e.target.value; setStudentId(id); setSearch(displayName(students.find((s) => s.id === id)?.name)) }}
-          className={`mb-6 ${inputCls}`}>
+          className={`mb-7 ${selectCls}`}>
           <option value="">…or pick from the list</option>
           {sorted.map((s) => <option key={s.id} value={s.id}>{displayName(s.name)}</option>)}
         </select>
 
         {/* Location tiles */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Where are you going?</label>
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <label className={labelCls}>Where are you going?</label>
+        <div className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           {LOCATIONS.map((l) => {
             const on = location === l.name
             return (
               <button key={l.name} onClick={() => setLocation(l.name)}
-                className={`glass-tile relative flex flex-col items-start gap-2.5 rounded-2xl p-4 text-left transition active:scale-[0.97] ${on ? 'ring-2 ring-[#5b4be6] shadow-[0_16px_34px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
-                <span className="grid h-12 w-12 place-items-center rounded-[14px] text-[26px] leading-none" style={{ background: l.color + '33' }}>
+                aria-pressed={on}
+                className={`frost-tile relative flex flex-col items-start gap-3 rounded-[20px] px-4 py-[18px] text-left transition active:scale-[0.97] ${on ? 'ring-[2.5px] ring-[#5b4be6] shadow-[0_18px_36px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
+                <span className="grid h-[52px] w-[52px] place-items-center rounded-[15px] border border-white/70 text-[28px] leading-none" style={{ background: l.color + '38' }}>
                   {l.icon}
                 </span>
-                <span className="text-[15px] font-bold text-ink">{l.name}</span>
+                <span className="text-base font-bold text-ink">{l.name}</span>
                 {on && (
                   <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#5b4be6] text-white">
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3}><path d="M20 6 9 17l-5-5" /></svg>
@@ -263,14 +268,14 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
         </div>
 
         {/* Teacher */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Your Current Teacher</label>
-        <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className={`mb-6 ${inputCls}`}>
+        <label className={labelCls}>Your Current Teacher</label>
+        <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className={`mb-7 ${selectCls}`}>
           <option value="">Choose your teacher</option>
           {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
 
         <button onClick={handleCheckout} disabled={!ready}
-          className={`w-full rounded-2xl py-4 text-lg font-bold text-white transition active:scale-[0.98] ${ready ? 'bg-brand shadow-[0_14px_28px_-10px_rgba(91,75,230,.7)] hover:brightness-105' : 'cursor-not-allowed bg-gray-300'}`}>
+          className={`w-full rounded-[20px] py-[18px] text-lg font-bold text-white transition active:scale-[0.98] ${ready ? 'bg-brand shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_16px_32px_-12px_rgba(91,75,230,.7)] hover:brightness-105' : 'cursor-not-allowed bg-[#5b4be6]/30'}`}>
           {ready ? `Check Out — ${firstName}` : 'Check Out'}
         </button>
 
@@ -281,8 +286,10 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
         )}
       </div>
 
+      {/* Overlays render into <body> so the frosted card can't trap them. */}
+      <Portal>
       {showPin && selectedStudent && (
-        <PinModal title={`PIN for ${firstName}`} onSubmit={submitCheckout} onClose={() => setShowPin(false)} />
+        <PinModal title={`Hi ${firstName} — enter your PIN`} submitLabel="Check Out" onSubmit={submitCheckout} onClose={() => setShowPin(false)} />
       )}
 
       {/* Location full → join the line */}
@@ -376,6 +383,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
           <button onClick={() => setLimitVideo(null)} className="mt-6 rounded-xl bg-white px-8 py-3 text-lg font-bold text-gray-900 hover:bg-gray-100">Close</button>
         </div>
       )}
+      </Portal>
     </div>
   )
 }

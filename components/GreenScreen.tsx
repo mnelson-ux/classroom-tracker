@@ -60,15 +60,20 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   useWakeLock()
 
   // Teacher-issued passes are always blue; otherwise color by destination.
-  const bgByLocation: Record<string, string> = {
-    Bathroom: 'bg-yellow-500',
-    Office: 'bg-emerald-500',
-    Counselor: 'bg-teal-500',
+  // Bathroom is a true yellow with dark text (white on yellow can't be read
+  // across a room); the others keep white text on slightly deepened tints.
+  const LIGHT = { fg: '#ffffff', fgSoft: 'rgba(255,255,255,.9)', glass: 'rgba(255,255,255,.18)', edge: 'rgba(255,255,255,.5)', track: 'rgba(255,255,255,.3)' }
+  const DARK = { fg: '#3b2a05', fgSoft: 'rgba(59,42,5,.82)', glass: 'rgba(255,255,255,.38)', edge: 'rgba(255,255,255,.75)', track: 'rgba(59,42,5,.16)' }
+  const THEMES: Record<string, { from: string; to: string; icon: string } & typeof LIGHT> = {
+    Bathroom: { from: '#fde047', to: '#facc15', icon: '🧻', ...DARK },
+    Office: { from: '#10b981', to: '#047857', icon: '🔔', ...LIGHT },
+    Counselor: { from: '#14b8a6', to: '#0f766e', icon: '💬', ...LIGHT },
+    staff: { from: '#3b82f6', to: '#1d4ed8', icon: '🎟️', ...LIGHT },
   }
   const staffIssued = checkout.pass_type === 'teacher_issued' || checkout.pass_type === 'excuse'
-  const bgColor = staffIssued
-    ? 'bg-blue-600'
-    : bgByLocation[checkout.location] ?? 'bg-emerald-500'
+  const theme = staffIssued ? THEMES.staff : THEMES[checkout.location] ?? { ...THEMES.Office, icon: '📍' }
+  const glassVars = { '--pass-glass': theme.glass, '--pass-edge': theme.edge } as React.CSSProperties
+  const limitPct = alertMinutes > 0 ? Math.min(100, (elapsedSec / (alertMinutes * 60)) * 100) : null
 
   const handleCheckin = async (pin: string): Promise<string | null> => {
     const res = await fetch('/api/checkin', {
@@ -85,45 +90,54 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   const firstName = firstNameOf(student.name)
 
   return (
-    <div className={`fixed inset-0 z-40 flex flex-col ${bgColor}`}>
+    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden"
+      style={{ ...glassVars, color: theme.fg, background: `linear-gradient(160deg, ${theme.from} 0%, ${theme.to} 100%)` }}>
+      <div aria-hidden className="pointer-events-none absolute -left-56 -top-56 h-[700px] w-[700px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.28),transparent_66%)]" />
+      <div aria-hidden className="pointer-events-none absolute -right-60 bottom-24 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18),transparent_66%)]" />
       {/* Overtime attention ring */}
       {overtime && <div className="pointer-events-none absolute inset-0 z-10 animate-pulse ring-[10px] ring-inset ring-red-600" />}
 
       {/* Top info strip */}
-      <div className="flex items-center justify-between px-8 pt-8">
-        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md">
-          <p className="text-sm font-semibold text-white">{checkout.location}</p>
-        </div>
-        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md">
-          <p className="text-sm font-semibold text-white">{teacher?.name ?? ''}</p>
-        </div>
+      <div className="relative flex items-center justify-between gap-3 px-6 pt-8 sm:px-14 sm:pt-11">
+        <span className="pass-glass inline-flex items-center gap-2.5 rounded-full py-2.5 pl-3 pr-[18px] text-base font-bold">
+          <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/90 text-[17px] leading-none">{theme.icon}</span>
+          {checkout.location}
+        </span>
+        {teacher?.name && <span className="pass-glass truncate rounded-full px-5 py-3 text-base font-semibold">{teacher.name}</span>}
       </div>
 
       {/* Center content */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
         {/* Rotating globe inside a spinning ring — motion proves this is live, not a screenshot */}
-        <div className="relative flex h-28 w-28 items-center justify-center">
-          <div className="absolute inset-0 animate-spin rounded-full border-4 border-white/30 border-t-white" style={{ animationDuration: '2s' }} />
+        <div className="pass-glass relative grid h-28 w-28 place-items-center rounded-full">
+          <div className="absolute inset-1.5 animate-spin rounded-full border-4" style={{ animationDuration: '2s', borderColor: theme.track, borderTopColor: theme.fg }} />
           <span className="text-5xl" role="img" aria-label="rotating globe">{globe}</span>
         </div>
 
         <div>
-          <p className="mb-1 text-lg font-medium text-white/80 uppercase tracking-widest">Checked Out</p>
-          <h1 className="text-5xl font-bold text-white sm:text-7xl">{firstName}</h1>
-          <p className="mt-2 text-xl font-medium text-white/80">{student.name.split(',')[0]}</p>
+          <p className="text-[15px] font-bold uppercase tracking-[0.22em]" style={{ color: theme.fgSoft }}>Checked Out</p>
+          <h1 className="mt-1.5 text-6xl font-extrabold leading-none tracking-tight sm:text-[104px]">{firstName}</h1>
+          <p className="mt-2 text-2xl font-semibold" style={{ color: theme.fgSoft }}>{student.name.split(',')[0]}</p>
         </div>
 
         {/* Big date — readable from across the room */}
-        <p className="text-3xl font-bold text-white sm:text-5xl">{today}</p>
+        <p className="text-3xl font-bold sm:text-4xl">{today}</p>
 
-        <div className="rounded-[28px] border border-white/35 bg-white/15 px-10 py-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.4),0_20px_44px_-18px_rgba(0,0,0,.45)] backdrop-blur-xl">
-          <p className="text-6xl font-bold tabular-nums text-white sm:text-7xl">{elapsed}</p>
-          <p className="mt-1 text-base font-medium text-white/80">Left at {formatTime(checkout.check_out_time)}</p>
+        <div className="pass-glass min-w-[300px] rounded-[36px] px-12 pb-6 pt-7 shadow-[0_30px_70px_-28px_rgba(0,0,0,.35)] sm:min-w-[380px] sm:px-16">
+          <p className="text-6xl font-extrabold leading-none tabular-nums tracking-tight sm:text-[92px]">{elapsed}</p>
+          <p className="mt-2.5 text-[17px] font-semibold" style={{ color: theme.fgSoft }}>
+            Left at {formatTime(checkout.check_out_time)}{alertMinutes > 0 ? ` · limit ${alertMinutes} min` : ''}
+          </p>
+          {limitPct != null && (
+            <div aria-hidden className="mt-4 h-2 overflow-hidden rounded-full" style={{ background: theme.track }}>
+              <div className="h-full rounded-full transition-[width] duration-1000" style={{ width: `${limitPct}%`, background: overtime ? '#dc2626' : theme.fg }} />
+            </div>
+          )}
         </div>
       </div>
 
       {/* Check back in button */}
-      <div className="z-20 px-8 pb-10">
+      <div className="relative z-20 px-6 pb-10 sm:px-14 sm:pb-12">
         {overtime && (
           <div className="mb-4 animate-pulse rounded-2xl bg-red-600 px-4 py-3 text-center shadow-lg">
             <p className="text-xl font-extrabold text-white">⏰ You&apos;re over {alertMinutes} minutes — check back in now!</p>
@@ -131,8 +145,9 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
         )}
         <button
           onClick={() => setShowPin(true)}
-          className={`w-full rounded-2xl py-5 text-lg font-bold shadow-lg transition active:scale-[0.98] ${overtime ? 'bg-red-600 text-white hover:bg-red-700 ring-4 ring-white/70' : 'bg-white text-gray-900 hover:bg-gray-100'}`}
+          className={`flex h-[76px] w-full items-center justify-center gap-2.5 rounded-[26px] text-[21px] font-extrabold transition active:scale-[0.98] ${overtime ? 'bg-red-600 text-white ring-4 ring-white/70 hover:bg-red-700' : 'border border-white/95 bg-white/95 text-ink shadow-[0_20px_44px_-18px_rgba(0,0,0,.35),inset_0_1px_0_#fff] hover:bg-white'}`}
         >
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={overtime ? '#fff' : '#5b4be6'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
           Check Back In
         </button>
       </div>
@@ -140,6 +155,7 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
       {showPin && (
         <PinModal
           title={`Welcome back, ${firstName}!`}
+          submitLabel="Check In"
           onSubmit={handleCheckin}
           onClose={() => setShowPin(false)}
         />

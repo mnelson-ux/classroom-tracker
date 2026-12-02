@@ -37,7 +37,7 @@ export default function MyPassModal({
 
   if (studentId && selected) {
     const first = firstNameOf(selected.name)
-    return <PinModal title={`Show pass — ${first}`} onSubmit={submit} onClose={() => setStudentId('')} />
+    return <PinModal title={`Show pass — ${first}`} submitLabel="Show Pass" onSubmit={submit} onClose={() => setStudentId('')} />
   }
 
   return (
