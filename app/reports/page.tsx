@@ -158,7 +158,7 @@ export default function ReportsPage() {
   // Day of week — school days, plus weekend days only if they have trips.
   const dowCounts = byDow[chartPeriod] ?? []
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  const dowIdx = [0, 1, 2, 3, 4, 5, 6].filter((d) => (d >= 1 && d <= 5) || (dowCounts[d] ?? 0) > 0)
+  const dowIdx = [1, 2, 3, 4, 5] // school days only; weekend trips are tests and excluded server-side
   const maxDow = Math.max(1, ...dowIdx.map((d) => dowCounts[d] ?? 0))
   const busiestDow = dowIdx.reduce((best, d) => ((dowCounts[d] ?? 0) > (dowCounts[best] ?? 0) ? d : best), dowIdx[0] ?? 1)
 
