@@ -40,7 +40,7 @@ export default function NursePass({ token, name, school, onClose }: {
   const first = name.includes(',') ? name.split(',')[1]?.trim() ?? name : name
   const last = name.includes(',') ? name.split(',')[0]?.trim() : ''
 
-  const viewportBox = useVisibleViewport()
+  const viewportBox = useVisibleViewport('#ef4444')
 
   const checkIn = async () => {
     setClosing(true)

@@ -127,7 +127,9 @@ export default function SchoolHomePage() {
           alertMinutes={parseInt(settings.overtime_alert_minutes ?? '15')} />
       )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      {/* Hidden (not unmounted) while a pass is up, so nothing can peek out
+          beneath it on an iPad whose keyboard left the page scrolled. */}
+      <main className={greenScreen ? 'hidden' : 'mx-auto max-w-6xl px-4 py-8'}>
         <div className="mx-auto mb-6 max-w-2xl">
           {/* Slim top row — school + staff controls (logo & clock live in the box) */}
           <div className="mb-5 flex items-center justify-between gap-4">

@@ -10,7 +10,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 // up: its top is cut off and a strip of the page shows underneath. So when the
 // overlay mounts we drop focus and scroll back to the top, then size and place
 // the layer from `visualViewport` and keep following it.
-export function useVisibleViewport(): CSSProperties {
+export function useVisibleViewport(background?: string): CSSProperties {
   const [box, setBox] = useState<CSSProperties>({})
 
   useEffect(() => {
@@ -18,9 +18,12 @@ export function useVisibleViewport(): CSSProperties {
     window.scrollTo(0, 0)
 
     const html = document.documentElement
-    const prev = { body: document.body.style.overflow, html: html.style.overflow }
+    const prev = { body: document.body.style.overflow, html: html.style.overflow, bodyBg: document.body.style.background, htmlBg: html.style.background }
     document.body.style.overflow = 'hidden'
     html.style.overflow = 'hidden'
+    // If Safari still mis-sizes the layer, any sliver it exposes shows the
+    // pass color instead of the kiosk page.
+    if (background) { html.style.background = background; document.body.style.background = background }
 
     const vv = window.visualViewport
     const update = () => {
@@ -41,8 +44,10 @@ export function useVisibleViewport(): CSSProperties {
       window.removeEventListener('orientationchange', update)
       document.body.style.overflow = prev.body
       html.style.overflow = prev.html
+      document.body.style.background = prev.bodyBg
+      html.style.background = prev.htmlBg
     }
-  }, [])
+  }, [background])
 
   return box
 }
