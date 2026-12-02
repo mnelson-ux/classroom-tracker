@@ -10,15 +10,24 @@ import { useEffect, useState, type CSSProperties } from 'react'
 // up: its top is cut off and a strip of the page shows underneath. So when the
 // overlay mounts we drop focus and scroll back to the top, then size and place
 // the layer from `visualViewport` and keep following it.
-export function useVisibleViewport(background?: string): CSSProperties {
+// Overlays can nest (the PIN sheet opens over the pass) and close together, so
+// the scroll lock is shared: the first overlay saves the page's overflow and
+// only the last one to close puts it back.
+let lockCount = 0
+let savedOverflow = { body: '', html: '' }
+
+export function useVisibleViewport(background?: string, { resetScroll = true }: { resetScroll?: boolean } = {}): CSSProperties {
   const [box, setBox] = useState<CSSProperties>({})
 
   useEffect(() => {
-    ;(document.activeElement as HTMLElement | null)?.blur?.()
-    window.scrollTo(0, 0)
+    if (resetScroll) {
+      ;(document.activeElement as HTMLElement | null)?.blur?.()
+      window.scrollTo(0, 0)
+    }
 
     const html = document.documentElement
-    const prev = { body: document.body.style.overflow, html: html.style.overflow, bodyBg: document.body.style.background, htmlBg: html.style.background }
+    const prev = { bodyBg: document.body.style.background, htmlBg: html.style.background }
+    if (lockCount++ === 0) savedOverflow = { body: document.body.style.overflow, html: html.style.overflow }
     document.body.style.overflow = 'hidden'
     html.style.overflow = 'hidden'
     // If Safari still mis-sizes the layer, any sliver it exposes shows the
@@ -27,7 +36,7 @@ export function useVisibleViewport(background?: string): CSSProperties {
 
     const vv = window.visualViewport
     const update = () => {
-      if (window.scrollY !== 0) window.scrollTo(0, 0)
+      if (resetScroll && window.scrollY !== 0) window.scrollTo(0, 0)
       if (!vv) return
       setBox({ top: vv.offsetTop, left: vv.offsetLeft, width: vv.width, height: vv.height, bottom: 'auto', right: 'auto' })
     }
@@ -42,12 +51,13 @@ export function useVisibleViewport(background?: string): CSSProperties {
       vv?.removeEventListener('resize', update)
       vv?.removeEventListener('scroll', update)
       window.removeEventListener('orientationchange', update)
-      document.body.style.overflow = prev.body
-      html.style.overflow = prev.html
-      document.body.style.background = prev.bodyBg
-      html.style.background = prev.htmlBg
+      if (--lockCount === 0) {
+        document.body.style.overflow = savedOverflow.body
+        html.style.overflow = savedOverflow.html
+      }
+      if (background) { document.body.style.background = prev.bodyBg; html.style.background = prev.htmlBg }
     }
-  }, [background])
+  }, [background, resetScroll])
 
   return box
 }
