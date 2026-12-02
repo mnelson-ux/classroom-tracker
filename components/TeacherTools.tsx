@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { nameMatches } from '@/lib/search'
 import { SCHOOLS, schoolLabel } from '@/lib/schools'
 import Rail from '@/components/Rail'
@@ -66,30 +66,35 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const school = me ? (canSwitch ? adminSchool : (me.school ?? '')) : ''
   const authHeaders = useMemo(() => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }), [token])
 
+  // Everything on the dashboard follows the selected school (admins pick it with
+  // the HS/MS toggle). `latestSchool` drops responses from a school the user has
+  // already switched away from, so a slow request can't overwrite the new view.
+  const latestSchool = useRef('')
   const loadBoard = useCallback(async (sc: string) => {
-    const admin = !!me?.isAdmin
+    latestSchool.current = sc
+    const stale = () => latestSchool.current !== sc
     const [sRes, tRes, cRes] = await Promise.all([
       fetch(`/api/students?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
       fetch(`/api/teachers?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
-      // Admins see the whole district on the board; teachers see their own school.
-      fetch(admin ? `/api/checkouts?ts=${Date.now()}` : `/api/checkouts?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`/api/checkouts?school=${sc}&ts=${Date.now()}`, { cache: 'no-store' }),
     ])
     const [s, t, c] = await Promise.all([sRes.json(), tRes.json(), cRes.json()])
+    if (stale()) return
     if (Array.isArray(s)) setStudents(s)
     if (Array.isArray(t)) setTeachers(t)
     if (Array.isArray(c)) setActive(c)
     setBoardLoaded(true)
 
     // Trips per day, last 14 days — feeds the dashboard sparkline.
-    fetch(admin ? `/api/stats/daily?ts=${Date.now()}` : `/api/stats/daily?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Array.isArray(d.days)) setDaily(d.days) }).catch(() => {})
+    fetch(`/api/stats/daily?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (!stale() && d && Array.isArray(d.days)) setDaily(d.days) }).catch(() => {})
 
-    // Today's checkouts (most recent first) — whole district for admins.
-    fetch(admin ? `/api/today?ts=${Date.now()}` : `/api/today?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
-      .then((r) => r.json()).then((d) => { if (Array.isArray(d)) setTodayList(d) }).catch(() => {})
+    // Today's checkouts (most recent first).
+    fetch(`/api/today?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
+      .then((r) => r.json()).then((d) => { if (!stale() && Array.isArray(d)) setTodayList(d) }).catch(() => {})
 
-    // Waiting line + anonymous nurse counts — both schools for an admin, just this one otherwise.
-    const schools = admin ? SCHOOLS.map((x) => x.id) : [sc]
+    // Waiting line + anonymous nurse counts for this school.
+    const schools = [sc]
     const [qResults, nResults] = await Promise.all([
       Promise.all(schools.map((x) => fetch(`/api/queue?school=${x}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' }).then((r) => r.json()).catch(() => []))),
       Promise.all(schools.map((x) => fetch(`/api/nurse?school=${x}&ts=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => null))),
@@ -100,8 +105,9 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
       qmap[x] = Array.isArray(qResults[i]) ? qResults[i] : []
       const d = nResults[i]; if (d && typeof d.out === 'number') nmap[x] = { out: d.out, waiting: d.waiting ?? 0, oldest: d.oldest ?? null }
     })
+    if (stale()) return
     setQueueBySchool(qmap); setNurseBySchool(nmap)
-  }, [authHeaders, me])
+  }, [authHeaders])
 
   const sendToNurse = async () => {
     setMsg(null)
@@ -154,7 +160,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   }, [authHeaders])
 
   // Load the board whenever the effective school changes (teacher's own, or admin's pick).
-  useEffect(() => { if (school) loadBoard(school) }, [school, loadBoard])
+  useEffect(() => { if (school) { setBoardLoaded(false); loadBoard(school) } }, [school, loadBoard])
 
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), 1000)
@@ -371,34 +377,13 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                 </div>
                 {active.length === 0 ? (
                   <div className="py-10 text-center"><div className="text-3xl text-gray-300">✓</div><p className="mt-2 text-sm text-muted">No students are out right now.</p></div>
-                ) : isAdmin ? (
-                  <div className="grid gap-5 md:grid-cols-2 md:divide-x md:divide-[color:var(--line)]">
-                    {(['ms', 'hs'] as const).map((id) => {
-                      const sc = SCHOOLS.find((s) => s.id === id)
-                      const list = active.filter((c) => c.school === id)
-                      const chip = id === 'ms' ? 'bg-teal-100 text-teal-700' : 'bg-indigo-100 text-indigo-700'
-                      return (
-                        <div key={id} className="md:px-2 md:first:pl-0 md:last:pr-0">
-                          <div className="mb-2 flex items-center gap-2 px-2.5">
-                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${chip}`}>{sc?.label}</span>
-                            <span className="text-xs text-faint">{list.length} out</span>
-                          </div>
-                          {list.length === 0 ? (
-                            <p className="px-2.5 py-6 text-center text-sm italic text-faint">None out</p>
-                          ) : (
-                            <div className="flex flex-col">{list.map(OutRow)}</div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
                 ) : (
                   <div className="flex flex-col">{active.map(OutRow)}</div>
                 )}
               </section>
 
               {(() => {
-                const schools = isAdmin ? SCHOOLS.map((x) => x.id) : [school]
+                const schools = [school]
                 const anyNurse = schools.some((sc) => (nurseBySchool[sc]?.out || 0) > 0 || (nurseBySchool[sc]?.waiting || 0) > 0)
                 if (!anyNurse) return null
                 return (
@@ -416,7 +401,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                         return (
                           <div key={sc} className="flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-white px-3 py-2 text-sm">
                             <span className="font-semibold text-gray-800">
-                              {isAdmin ? `${schoolLabel(sc)}: ` : 'At the nurse: '}{n.out}{n.waiting > 0 ? ` · ${n.waiting} waiting` : ''}
+                              {'At the nurse: '}{n.out}{n.waiting > 0 ? ` · ${n.waiting} waiting` : ''}
                               {n.oldest ? <span className={`ml-2 text-xs font-normal ${stale ? 'font-semibold text-amber-600' : 'text-gray-400'}`}>· oldest {ageMin}m ago{stale ? ' ⚠' : ''}</span> : null}
                             </span>
                             <div className="flex shrink-0 gap-2">
@@ -431,29 +416,10 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                 )
               })()}
 
-              {isAdmin ? (
-                (['ms', 'hs'] as const).some((id) => (queueBySchool[id]?.length ?? 0) > 0) && (
-                  <div className="mt-8 grid gap-4 md:grid-cols-2">
-                    {(['ms', 'hs'] as const).map((id) => {
-                      const q = queueBySchool[id] ?? []
-                      const label = SCHOOLS.find((s) => s.id === id)?.label
-                      return q.length === 0 ? (
-                        <div key={id} className="rounded-2xl border border-dashed border-gray-200 bg-white/50 p-5">
-                          <p className="text-sm font-bold text-gray-500">⏳ {label} · Waiting Line</p>
-                          <p className="mt-2 text-sm italic text-gray-400">No one waiting.</p>
-                        </div>
-                      ) : (
-                        <QueuePanel key={id} queue={q} onLeave={leaveQueue} title={`${label} · Waiting Line`} />
-                      )
-                    })}
-                  </div>
-                )
-              ) : (
-                (queueBySchool[school]?.length ?? 0) > 0 && (
-                  <div className="mt-8">
-                    <QueuePanel queue={queueBySchool[school] ?? []} onLeave={leaveQueue} />
-                  </div>
-                )
+              {(queueBySchool[school]?.length ?? 0) > 0 && (
+                <div className="mt-8">
+                  <QueuePanel queue={queueBySchool[school] ?? []} onLeave={leaveQueue} />
+                </div>
               )}
 
               <h2 className="mb-4 mt-8 text-2xl font-bold text-gray-900">Check Out a Student</h2>
