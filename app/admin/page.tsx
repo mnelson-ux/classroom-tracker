@@ -143,9 +143,12 @@ export default function AdminPage() {
         logoHref={`/${school}`}
         title="Smart Hall Pass"
         subtitle="Admin Panel"
-        items={tabs.map((t) => ({ key: t.id, label: t.label, icon: tabIcons[t.id], onClick: () => setTab(t.id) }))}
+        items={[
+          // Same "Board" entry the Reports rail leads with, back to the main dashboard.
+          { key: 'board', label: 'Board', href: `/${school}`, icon: I(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
+          ...tabs.map((t) => ({ key: t.id, label: t.label, icon: tabIcons[t.id], onClick: () => setTab(t.id) })),
+        ]}
         bottom={[
-          { key: 'site', label: 'View Site', href: `/${school}`, icon: I(<><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>) },
           { key: 'logout', label: 'Log Out', onClick: handleLogout, icon: I(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>) },
         ]}
       />
