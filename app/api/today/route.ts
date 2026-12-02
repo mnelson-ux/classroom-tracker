@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { verifySession, getTokenFromRequest } from '@/lib/auth'
+import { schoolTimezone, startOfDayInTz } from '@/lib/tz'
 
 // Any signed-in staff member: today's checkouts, most recent first. Includes
 // students still out and those already back. Teachers are locked to their school.
@@ -18,8 +19,8 @@ export async function GET(request: Request) {
     if (t?.school && t.school !== 'both') school = t.school
   }
 
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
+  // Local midnight at the school, not UTC midnight on the server.
+  const todayStart = startOfDayInTz(new Date(), await schoolTimezone(school))
 
   let q = supabaseAdmin
     .from('checkouts')

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { verifySession, getTokenFromRequest } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
+import { fetchAll } from '@/lib/fetchAll'
+import { schoolTimezone, startOfDayInTz, zonedMidnight, zonedParts } from '@/lib/tz'
 
 // Any logged-in staff member (teacher or admin) may view reports.
 export const dynamic = 'force-dynamic'
@@ -24,34 +26,40 @@ export async function GET(request: Request) {
   const session = await verifySession(getTokenFromRequest(request))
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  // Period boundaries (server time).
-  const now = new Date()
-  const weekStart = new Date(now)
-  weekStart.setHours(0, 0, 0, 0)
-  weekStart.setDate(weekStart.getDate() - weekStart.getDay()) // back to Sunday
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-  const todayStart = new Date(now)
-  todayStart.setHours(0, 0, 0, 0)
-
   let school = new URL(request.url).searchParams.get('school')
   // Teachers are locked to their own school — unless they teach at both.
   if (session.user_type === 'teacher') {
     const { data: t } = await supabaseAdmin.from('teachers').select('school').eq('id', session.user_id).single()
     if (t?.school && t.school !== 'both') school = t.school
   }
-  let cq = supabaseAdmin
-    .from('checkouts')
-    .select('teacher_id, location, check_out_time, duration_minutes, pass_type, school, teacher:teachers!checkouts_teacher_id_fkey(id, name), student:students(id, name, gender, bathroom_limit_minutes)')
-    .order('check_out_time', { ascending: false })
-  if (school) cq = cq.eq('school', school)
 
-  const { data: checkouts, error } = await cq
+  // Period boundaries in the school's time zone (the server runs on UTC).
+  const tz = await schoolTimezone(school)
+  const now = new Date()
+  const today = zonedParts(now, tz)
+  const todayStart = startOfDayInTz(now, tz)
+  const weekStart = zonedMidnight(today.year, today.month, today.day - today.dow, tz) // back to Sunday
+  const monthStart = zonedMidnight(today.year, today.month, 1, tz)
+
+  // Every checkout, page by page: a single select stops at 1,000 rows.
+  const { data: checkouts, error } = await fetchAll((from, to) => {
+    let q = supabaseAdmin
+      .from('checkouts')
+      .select('id, teacher_id, location, check_out_time, duration_minutes, pass_type, school, teacher:teachers!checkouts_teacher_id_fkey(id, name), student:students(id, name, gender, bathroom_limit_minutes)')
+      .order('check_out_time', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)
+    if (school) q = q.eq('school', school)
+    return q
+  })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   // Full roster so every student is searchable, even with zero checkouts.
-  let rq = supabaseAdmin.from('students').select('id, name').eq('active', true).order('name')
-  if (school) rq = rq.eq('school', school)
-  const { data: roster } = await rq
+  const { data: roster } = await fetchAll((from, to) => {
+    let q = supabaseAdmin.from('students').select('id, name').eq('active', true).order('name').order('id').range(from, to)
+    if (school) q = q.eq('school', school)
+    return q
+  })
 
   // Per-school time limit (Admin → Settings → time_limit_minutes), used for overtime.
   const { data: limitRows } = await supabaseAdmin.from('settings').select('school, value').eq('key', 'time_limit_minutes')
@@ -81,12 +89,11 @@ export async function GET(request: Request) {
   const overtime: Record<string, Record<string, Over>> = { today: {}, week: {}, month: {}, all: {} }
   // Weekly trend for the last 8 weeks (oldest first): trips + average minutes.
   const WEEKS = 8
-  const trendStart = new Date(weekStart)
-  trendStart.setDate(trendStart.getDate() - 7 * (WEEKS - 1))
-  const weekly = Array.from({ length: WEEKS }, (_, i) => {
-    const d = new Date(trendStart); d.setDate(d.getDate() + 7 * i)
-    return { week: d.toISOString(), trips: 0, minutes: 0 }
-  })
+  // Each week starts at local Sunday midnight (DST-safe), plus an end bound.
+  const weekBounds = Array.from({ length: WEEKS + 1 }, (_, i) =>
+    zonedMidnight(today.year, today.month, today.day - today.dow - 7 * (WEEKS - 1 - i), tz))
+  const trendStart = weekBounds[0]
+  const weekly = weekBounds.slice(0, WEEKS).map((d) => ({ week: d.toISOString(), trips: 0, minutes: 0 }))
 
   // Cross-teacher per-student totals, seeded with the whole roster (zeros).
   const studentTotals: Record<string, StudentAgg> = {}
@@ -114,8 +121,9 @@ export async function GET(request: Request) {
     if (!studentTotals[sName]) studentTotals[sName] = { student_name: sName, today: {}, week: {}, month: {}, all: {} }
     const st = studentTotals[sName]
 
-    const hr = when ? when.getHours() : null
-    const dow = when ? when.getDay() : null
+    const local = when ? zonedParts(when, tz) : null
+    const hr = local ? local.hour : null
+    const dow = local ? local.dow : null
     // A trip is overtime when it runs past the student's bathroom limit (bathroom trips)
     // or the school's time limit. Excuse passes never count.
     const isBath = location.toLowerCase().includes('bath')
@@ -128,8 +136,9 @@ export async function GET(request: Request) {
       o.trips++; if (isOver) o.over++
     }
     if (when && when >= trendStart) {
-      const i = Math.floor((when.getTime() - trendStart.getTime()) / (7 * 864e5))
-      if (i >= 0 && i < WEEKS) { weekly[i].trips++; weekly[i].minutes += mins }
+      let i = WEEKS - 1
+      while (i > 0 && when < weekBounds[i]) i--
+      if (when < weekBounds[WEEKS]) { weekly[i].trips++; weekly[i].minutes += mins }
     }
     addTo(t.all, location, mins); addTo(s.all, location, mins); addTo(st.all, location, mins); addTo(byLocation.all, location, mins); if (hr != null) byHour.all[hr]++
     if (when && when >= monthStart) { addTo(t.month, location, mins); addTo(s.month, location, mins); addTo(st.month, location, mins); addTo(byLocation.month, location, mins); if (hr != null) byHour.month[hr]++ }

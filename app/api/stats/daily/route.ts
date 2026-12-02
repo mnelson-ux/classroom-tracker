@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { verifySession, getTokenFromRequest } from '@/lib/auth'
+import { fetchAll } from '@/lib/fetchAll'
+import { schoolTimezone, startOfDayInTz } from '@/lib/tz'
 
 // Any signed-in staff member: trips per day for the last 14 days (oldest first),
 // for the dashboard sparkline. Counts only — no student names. Teachers are
@@ -21,29 +23,32 @@ export async function GET(request: Request) {
     if (t?.school && t.school !== 'both') school = t.school
   }
 
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  start.setDate(start.getDate() - (DAYS - 1))
+  // Day boundaries are local midnights in the school's time zone (server is UTC).
+  const tz = await schoolTimezone(school)
+  const now = new Date()
+  const bounds = Array.from({ length: DAYS + 1 }, (_, i) => startOfDayInTz(now, tz, i - (DAYS - 1)))
+  const start = bounds[0]
 
-  let q = supabaseAdmin
-    .from('checkouts')
-    .select('check_out_time, duration_minutes')
-    .gte('check_out_time', start.toISOString())
-  if (school) q = q.eq('school', school)
-
-  const { data, error } = await q
+  const { data, error } = await fetchAll((from, to) => {
+    let q = supabaseAdmin
+      .from('checkouts')
+      .select('id, check_out_time')
+      .gte('check_out_time', start.toISOString())
+      .order('check_out_time', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+    if (school) q = q.eq('school', school)
+    return q
+  })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  const days = Array.from({ length: DAYS }, (_, i) => {
-    const d = new Date(start); d.setDate(d.getDate() + i)
-    return { date: d.toISOString(), trips: 0 }
-  })
-  for (const c of (data ?? []) as { check_out_time: string | null }[]) {
+  const days = bounds.slice(0, DAYS).map((d) => ({ date: d.toISOString(), trips: 0 }))
+  for (const c of data as { check_out_time: string | null }[]) {
     if (!c.check_out_time) continue
     const when = new Date(c.check_out_time)
-    const day = new Date(when); day.setHours(0, 0, 0, 0)
-    const i = Math.round((day.getTime() - start.getTime()) / 864e5)
-    if (i >= 0 && i < DAYS) days[i].trips++
+    let i = DAYS - 1
+    while (i > 0 && when < bounds[i]) i--
+    if (when >= start && when < bounds[DAYS]) days[i].trips++
   }
 
   return NextResponse.json({ days }, { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } })
