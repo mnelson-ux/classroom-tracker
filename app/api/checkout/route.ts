@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { minutesOfDayInTz, minutesToLabel } from '@/lib/timeWindows'
+import { startOfDayInTz } from '@/lib/tz'
 import { checkThrottle, registerFailure, clearThrottle, lockMessage, PIN_THROTTLE } from '@/lib/throttle'
 import { isUuid } from '@/lib/validate'
 import { partnerIsOut } from '@/lib/keepApart'
@@ -169,8 +170,8 @@ export async function POST(request: Request) {
 
     // Daily time limit
     const limitMinutes = student.bathroom_limit_minutes ?? parseInt(settings.time_limit_minutes ?? '10')
-    const todayStart = new Date()
-    todayStart.setHours(0, 0, 0, 0)
+    // Local midnight at the school (tz loaded above), not UTC midnight on the server.
+    const todayStart = startOfDayInTz(new Date(), tz)
 
     const { data: todayRecords } = await supabaseAdmin
       .from('checkouts')
