@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import PinModal from './PinModal'
 import { useOvertimeAlert } from './useOvertimeAlert'
 import { useWakeLock } from './useWakeLock'
+import { useVisibleViewport } from './useVisibleViewport'
 import type { Checkout, Student, Teacher } from '@/lib/types'
 import { firstNameOf } from '@/lib/names'
 
@@ -59,12 +60,8 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   useOvertimeAlert(overtime)
   useWakeLock()
 
-  // The kiosk page behind the pass shouldn't scroll while the pass is up.
-  useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
+  // Sit exactly on the visible screen (iPad keyboard can leave the page scrolled).
+  const viewportBox = useVisibleViewport()
 
   // Teacher-issued passes are always blue; otherwise color by destination.
   // Bathroom is a true yellow with dark text (white on yellow can't be read
@@ -97,8 +94,8 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   const firstName = firstNameOf(student.name)
 
   return (
-    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
-      style={{ ...glassVars, color: theme.fg, background: `linear-gradient(160deg, ${theme.from} 0%, ${theme.to} 100%)` }}>
+    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden"
+      style={{ ...viewportBox, ...glassVars, color: theme.fg, background: `linear-gradient(160deg, ${theme.from} 0%, ${theme.to} 100%)` }}>
       <div aria-hidden className="pointer-events-none absolute -left-56 -top-56 h-[700px] w-[700px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.28),transparent_66%)]" />
       <div aria-hidden className="pointer-events-none absolute -right-60 bottom-24 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18),transparent_66%)]" />
       {/* Overtime attention ring */}

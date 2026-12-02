@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useOvertimeAlert } from './useOvertimeAlert'
 import { useWakeLock } from './useWakeLock'
+import { useVisibleViewport } from './useVisibleViewport'
 
 // Full-screen anonymous nurse pass. The name is shown on this device only (for
 // the teacher to see) and is NOT stored anywhere — the server knows only a token.
@@ -39,6 +40,8 @@ export default function NursePass({ token, name, school, onClose }: {
   const first = name.includes(',') ? name.split(',')[1]?.trim() ?? name : name
   const last = name.includes(',') ? name.split(',')[0]?.trim() : ''
 
+  const viewportBox = useVisibleViewport()
+
   const checkIn = async () => {
     setClosing(true)
     try { await fetch('/api/nurse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'checkin', token, school }) }) } catch {}
@@ -46,7 +49,7 @@ export default function NursePass({ token, name, school, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-red-500">
+    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-red-500" style={viewportBox}>
       {overtime && <div className="pointer-events-none absolute inset-0 z-10 animate-pulse ring-[10px] ring-inset ring-white" />}
       <div className="flex items-center justify-between px-8 pt-8">
         <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md"><p className="text-sm font-semibold text-white">🩺 Nurse</p></div>
