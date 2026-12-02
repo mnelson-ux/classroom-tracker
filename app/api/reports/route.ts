@@ -27,6 +27,7 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   let school = new URL(request.url).searchParams.get('school')
+  if (school === 'all') school = null // "All" = both schools
   // Teachers are locked to their own school — unless they teach at both.
   if (session.user_type === 'teacher') {
     const { data: t } = await supabaseAdmin.from('teachers').select('school').eq('id', session.user_id).single()
@@ -108,6 +109,9 @@ export async function GET(request: Request) {
     const location = c.location ?? 'Other'
     const mins = c.duration_minutes ?? 0
     const when = c.check_out_time ? new Date(c.check_out_time) : null
+    const local = when ? zonedParts(when, tz) : null
+    // No school on weekends: anything logged then is testing, so leave it out.
+    if (local && (local.dow === 0 || local.dow === 6)) continue
     locationSet.add(location)
 
     if (!teachers[tId]) {
@@ -121,7 +125,6 @@ export async function GET(request: Request) {
     if (!studentTotals[sName]) studentTotals[sName] = { student_name: sName, today: {}, week: {}, month: {}, all: {} }
     const st = studentTotals[sName]
 
-    const local = when ? zonedParts(when, tz) : null
     const hr = local ? local.hour : null
     const dow = local ? local.dow : null
     // A trip is overtime when it runs past the student's bathroom limit (bathroom trips)

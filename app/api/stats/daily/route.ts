@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { verifySession, getTokenFromRequest } from '@/lib/auth'
 import { fetchAll } from '@/lib/fetchAll'
-import { schoolTimezone, startOfDayInTz } from '@/lib/tz'
+import { schoolTimezone, startOfDayInTz, zonedParts } from '@/lib/tz'
 
 // Any signed-in staff member: trips per day for the last 14 days (oldest first),
 // for the dashboard sparkline. Counts only — no student names. Teachers are
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   let school = new URL(request.url).searchParams.get('school')
+  if (school === 'all') school = null // "All" = both schools
   if (session.user_type === 'teacher') {
     const { data: t } = await supabaseAdmin.from('teachers').select('school').eq('id', session.user_id).single()
     if (t?.school && t.school !== 'both') school = t.school
@@ -43,6 +44,8 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const days = bounds.slice(0, DAYS).map((d) => ({ date: d.toISOString(), trips: 0 }))
+  // No school on weekends: drop those days (and any test trips on them).
+  const weekend = bounds.slice(0, DAYS).map((d) => { const w = zonedParts(new Date(d.getTime() + 12 * 36e5), tz).dow; return w === 0 || w === 6 })
   for (const c of data as { check_out_time: string | null }[]) {
     if (!c.check_out_time) continue
     const when = new Date(c.check_out_time)
@@ -51,5 +54,5 @@ export async function GET(request: Request) {
     if (when >= start && when < bounds[DAYS]) days[i].trips++
   }
 
-  return NextResponse.json({ days }, { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } })
+  return NextResponse.json({ days: days.filter((_, i) => !weekend[i]) }, { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } })
 }
