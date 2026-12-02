@@ -7,14 +7,13 @@ import TeacherManager from '@/components/admin/TeacherManager'
 import RoomManager from '@/components/admin/RoomManager'
 import SettingsManager from '@/components/admin/SettingsManager'
 import HistoryView from '@/components/admin/HistoryView'
-import FeedbackManager from '@/components/admin/FeedbackManager'
 import ProtectedTimeManager from '@/components/admin/ProtectedTimeManager'
 import KeepApartManager from '@/components/admin/KeepApartManager'
 import AuditLog from '@/components/admin/AuditLog'
 import { SCHOOLS } from '@/lib/schools'
 import type { AuthState, Student, Teacher, Room } from '@/lib/types'
 
-type Tab = 'students' | 'teachers' | 'rooms' | 'settings' | 'protected' | 'keepapart' | 'history' | 'audit' | 'requests'
+type Tab = 'students' | 'teachers' | 'rooms' | 'settings' | 'protected' | 'keepapart' | 'history' | 'audit'
 
 export default function AdminPage() {
   const [auth, setAuth] = useState<AuthState | null>(null)
@@ -119,7 +118,6 @@ export default function AdminPage() {
     { id: 'keepapart', label: 'Keep Apart' },
     { id: 'history', label: 'History' },
     { id: 'audit', label: 'Audit Log' },
-    { id: 'requests', label: 'Requests' },
   ]
 
   const I = (children: ReactNode) => (
@@ -134,7 +132,6 @@ export default function AdminPage() {
     keepapart: I(<path d="m5 5 14 14M19 5 5 19" />),
     history: I(<><path d="M3 3v5h5" /><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" /><path d="M12 7v5l4 2" /></>),
     audit: I(<><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>),
-    requests: I(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />),
   }
 
   return (
@@ -198,9 +195,6 @@ export default function AdminPage() {
             )}
             {tab === 'audit' && (
               <AuditLog token={auth.token!} />
-            )}
-            {tab === 'requests' && (
-              <FeedbackManager token={auth.token!} />
             )}
           </div>
         </div>
