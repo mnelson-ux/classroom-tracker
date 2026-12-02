@@ -12,7 +12,7 @@ import { DashboardSkeleton } from '@/components/Skeleton'
 import type { Command } from '@/components/CommandPalette'
 import type { Student, Teacher, Checkout, QueueEntry } from '@/lib/types'
 
-type View = 'home' | 'today' | 'issue' | 'excuse' | 'feedback'
+type View = 'home' | 'today' | 'issue' | 'excuse'
 
 function mins(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
@@ -26,7 +26,6 @@ const icons = {
   board: svg(<><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>),
   ticket: svg(<><path d="M2 9a3 3 0 0 0 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v14" /></>),
   edit: svg(<><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z" /></>),
-  message: svg(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />),
   chart: svg(<><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></>),
   settings: svg(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></>),
   logout: svg(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>),
@@ -61,9 +60,6 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const [exReason, setExReason] = useState('')
   const [exMsg, setExMsg] = useState<{ text: string; ok: boolean } | null>(null)
 
-  const [fbType, setFbType] = useState<'issue' | 'request'>('issue')
-  const [fbMessage, setFbMessage] = useState('')
-  const [fbMsg, setFbMsg] = useState<{ text: string; ok: boolean } | null>(null)
 
   // Admins and "both-school" teachers can pick a school; others are pinned to their own.
   const canSwitch = !!me && (me.isAdmin || me.school === 'both')
@@ -219,14 +215,6 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     loadBoard(school)
   }
 
-  const submitFeedback = async () => {
-    if (!fbMessage.trim()) { setFbMsg({ text: 'Please enter a message', ok: false }); return }
-    const res = await fetch('/api/teacher/feedback', { method: 'POST', headers: authHeaders, body: JSON.stringify({ type: fbType, message: fbMessage }) })
-    const data = await res.json()
-    if (!res.ok) { setFbMsg({ text: data.error ?? 'Failed to send', ok: false }); return }
-    toast('Sent to admin — thank you!'); setFbMsg(null); setFbMessage('')
-  }
-
   if (!ready) {
     return (
       <div className="flex min-h-screen flex-col md:flex-row">
@@ -303,7 +291,6 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           { key: 'today', label: "Today's List", icon: icons.today, onClick: () => setView('today') },
           { key: 'issue', label: 'Issue Pass', icon: icons.ticket, onClick: () => setView('issue') },
           { key: 'excuse', label: 'Excuse Student', icon: icons.edit, onClick: () => setView('excuse') },
-          { key: 'feedback', label: 'Report / Request', icon: icons.message, onClick: () => setView('feedback') },
         ]}
         bottom={[
           { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: icons.chart },
@@ -604,21 +591,6 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
             </div>
           )}
 
-          {view === 'feedback' && (
-            <div className="max-w-xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-1 text-2xl font-bold text-gray-900">Report an Issue / Request a Change</h2>
-              <p className="mb-5 text-sm text-gray-500">Your message goes straight to the admin&apos;s Requests panel.</p>
-              <div className="mb-4 flex gap-2">
-                <button onClick={() => setFbType('issue')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'issue' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>⚠ Report an issue</button>
-                <button onClick={() => setFbType('request')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${fbType === 'request' ? 'bg-brand text-white' : 'border border-gray-300 text-gray-700'}`}>💡 Request a change</button>
-              </div>
-              <textarea value={fbMessage} onChange={(e) => setFbMessage(e.target.value)} rows={5}
-                placeholder="Describe the issue or the change you'd like…"
-                className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
-              <button onClick={submitFeedback} className="mt-4 w-full rounded-2xl bg-brand py-3.5 text-base font-bold text-white hover:brightness-105">Send to Admin</button>
-              {fbMsg && <p className={`mt-2 text-sm font-medium ${fbMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{fbMsg.text}</p>}
-            </div>
-          )}
           </div>
         </div>
       </main>
