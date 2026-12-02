@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useVisibleViewport } from './useVisibleViewport'
 
 interface Props {
   title: string
@@ -22,7 +23,13 @@ export default function PinModal({ title, onSubmit, onClose, submitLabel = 'Subm
   const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { inputRef.current?.focus() }, [])
+  // Center on the part of the screen the student can see (iPad Safari).
+  // No scroll reset: a teacher cancelling on the dashboard keeps their place.
+  const viewportBox = useVisibleViewport(undefined, { resetScroll: false })
+  // Focus without letting Safari scroll the page to the field, which on an
+  // iPad pushed the whole sheet down the screen.
+  const focusInput = () => inputRef.current?.focus({ preventScroll: true })
+  useEffect(() => { focusInput() }, [])
 
   const handleSubmit = async () => {
     if (pin.length !== LEN) { setError('Enter your 5-digit student ID'); return }
@@ -30,17 +37,18 @@ export default function PinModal({ title, onSubmit, onClose, submitLabel = 'Subm
     const err = await onSubmit(pin)
     if (err) { setError(err); setPin('') }
     setLoading(false)
-    inputRef.current?.focus()
+    focusInput()
   }
 
-  const press = (d: string) => { setError(''); setPin((p) => (p.length < LEN ? p + d : p)); inputRef.current?.focus() }
-  const back = () => { setPin((p) => p.slice(0, -1)); inputRef.current?.focus() }
-  const clear = () => { setPin(''); inputRef.current?.focus() }
+  const press = (d: string) => { setError(''); setPin((p) => (p.length < LEN ? p + d : p)); focusInput() }
+  const back = () => { setPin((p) => p.slice(0, -1)); focusInput() }
+  const clear = () => { setPin(''); focusInput() }
 
   const key = 'frost-key h-16 rounded-[20px] text-[26px] font-semibold text-ink transition active:scale-95 disabled:opacity-50'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(30,27,75,.3)] p-4 backdrop-blur-md sm:items-center"
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-[rgba(30,27,75,.3)] p-4 backdrop-blur-md sm:items-center"
+      style={viewportBox}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div role="dialog" aria-modal="true" aria-labelledby="pin-title"
         className="frost-sheet flex w-full max-w-[440px] flex-col items-center gap-5 rounded-[32px] px-7 pb-7 pt-8 sm:px-9">
@@ -57,7 +65,7 @@ export default function PinModal({ title, onSubmit, onClose, submitLabel = 'Subm
           aria-label="Student ID" value={pin}
           onChange={(e) => { setError(''); setPin(e.target.value.replace(/\D/g, '').slice(0, LEN)) }}
           onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); if (e.key === 'Escape') onClose() }}
-          className="sr-only" />
+          className="fixed left-0 top-0 h-px w-px opacity-0" />
 
         <div aria-hidden="true" className="flex gap-3.5">
           {Array.from({ length: LEN }, (_, i) => (
