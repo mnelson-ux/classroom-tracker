@@ -313,7 +313,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           { key: 'excuse', label: 'Excuse Student', icon: icons.edit, onClick: () => setView('excuse') },
         ]}
         bottom={[
-          { key: 'reports', label: 'Reports', href: `/reports?school=${isAll ? 'hs' : school}`, icon: icons.chart },
+          { key: 'reports', label: 'Reports', href: `/reports?school=${isAll ? 'all' : school}`, icon: icons.chart },
           ...(isAdmin ? [{ key: 'admin', label: 'Admin Panel', href: '/admin', icon: icons.settings }] : []),
           { key: 'logout', label: 'Log Out', onClick: onLogout, icon: icons.logout },
         ]}

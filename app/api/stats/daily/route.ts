@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   let school = new URL(request.url).searchParams.get('school')
+  if (school === 'all') school = null // "All" = both schools
   if (session.user_type === 'teacher') {
     const { data: t } = await supabaseAdmin.from('teachers').select('school').eq('id', session.user_id).single()
     if (t?.school && t.school !== 'both') school = t.school

@@ -55,7 +55,7 @@ export default function ReportsPage() {
     // Default the school from the ?school= param the site link passes in.
     try {
       const p = new URLSearchParams(window.location.search).get('school')
-      if (isSchool(p)) setSchool(p)
+      if (isSchool(p) || p === 'all') setSchool(p)
     } catch {}
     try {
       const stored = localStorage.getItem('auth')
@@ -155,7 +155,7 @@ export default function ReportsPage() {
     .sort((a, b) => b.trips - a.trips)
   const maxLoc = Math.max(1, ...locBars.map((l) => l.trips))
 
-  // Day of week — school days, plus weekend days only if they have trips.
+  // Day of week — school days only (Mon–Fri).
   const dowCounts = byDow[chartPeriod] ?? []
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   const dowIdx = [1, 2, 3, 4, 5] // school days only; weekend trips are tests and excluded server-side
@@ -193,7 +193,7 @@ export default function ReportsPage() {
     <div className="flex min-h-screen flex-col md:flex-row">
       <Rail
         activeKey="reports"
-        logoHref={`/${school}`}
+        logoHref={`/${school === 'all' ? 'hs' : school}`}
         title="Smart Hall Pass"
         subtitle="Reports"
         commands={roster.map((st) => ({
@@ -201,7 +201,7 @@ export default function ReportsPage() {
           run: () => { setStudentSearch(displayName(st.student_name).replace(/,/g, '')); window.scrollTo({ top: 0, behavior: 'smooth' }) },
         }))}
         items={[
-          { key: 'board', label: 'Board', href: `/${school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
+          { key: 'board', label: 'Board', href: `/${school === 'all' ? 'hs' : school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
           { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: RI(<><path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" /></>) },
         ]}
         bottom={[
@@ -219,7 +219,7 @@ export default function ReportsPage() {
             </div>
             {canSwitch ? (
               <div className="inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
-                {SCHOOLS.map((s) => (
+                {[{ id: 'all', label: 'All' }, ...SCHOOLS].map((s) => (
                   <button key={s.id} onClick={() => setSchool(s.id)}
                     className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${school === s.id ? 'bg-brand text-white shadow-[0_8px_18px_-6px_rgba(91,75,230,.7)]' : 'text-muted hover:text-ink'}`}>
                     {s.label}
