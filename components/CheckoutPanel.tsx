@@ -2,28 +2,36 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import PinModal from './PinModal'
+import Portal from './Portal'
 import NursePass from './NursePass'
 import { nameMatches } from '@/lib/search'
 import type { Student, Teacher, Checkout } from '@/lib/types'
+import { displayName, firstNameOf } from '@/lib/names'
 
 interface Props {
   students: Student[]
   teachers: Teacher[]
   activeCheckouts: Checkout[]
   onCheckoutSuccess: (checkout: Checkout, student: Student) => void
+  // Kiosk-only branding: show the logo + live clock inside the box.
+  showBrand?: boolean
+  clock?: string
 }
 
 const LOCATIONS = [
-  { name: 'Bathroom', icon: '🚻' },
-  { name: 'Office', icon: '🏢' },
-  { name: 'Nurse', icon: '🩺' },
-  { name: 'Counselor', icon: '💬' },
+  { name: 'Bathroom', color: '#f59e0b', icon: '🧻' },
+  { name: 'Office', color: '#22c55e', icon: '🔔' },
+  { name: 'Nurse', color: '#ef4444', icon: '🤒' },
+  { name: 'Counselor', color: '#14b8a6', icon: '💬' },
 ]
 
 const inputCls =
-  'w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
+  'frost-field w-full rounded-2xl px-[18px] py-3.5 text-base font-medium text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/35'
+// Native selects get a custom chevron so they match the frosted fields.
+const selectCls = `${inputCls} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236a7080' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[length:18px] bg-[right_18px_center] bg-no-repeat pr-12`
+const labelCls = 'mb-2 block text-[13px] font-bold uppercase tracking-wide text-gray-600'
 
-export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess }: Props) {
+export default function CheckoutPanel({ students, teachers, activeCheckouts, onCheckoutSuccess, showBrand, clock }: Props) {
   const [search, setSearch] = useState('')
   const [studentId, setStudentId] = useState('')
   const [location, setLocation] = useState('')
@@ -51,7 +59,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
   }, [students, search])
   const sorted = useMemo(() => [...students].sort((a, b) => a.name.localeCompare(b.name)), [students])
   const selectedStudent = students.find((s) => s.id === studentId)
-  const firstName = selectedStudent ? selectedStudent.name.split(',')[1]?.trim() ?? selectedStudent.name : ''
+  const firstName = selectedStudent ? firstNameOf(selectedStudent.name) : ''
 
   const flash = (text: string, type: 'error' | 'warn' | 'ok' = 'warn') => {
     setMessage({ text, type })
@@ -107,7 +115,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
 
   // Nurse: verify PIN, then either go (anonymous) or offer the anonymous line.
   const submitNurse = async (pin: string): Promise<string | null> => {
-    const nm = selectedStudent?.name ?? ''
+    const nm = displayName(selectedStudent?.name)
     const sc = selectedStudent?.school ?? ''
     const res = await fetch('/api/nurse', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -195,64 +203,79 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
   const ready = !!(studentId && location && teacherId)
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-white/80 shadow-sm ring-1 ring-gray-200/70 backdrop-blur-sm">
-      <div className="bg-gradient-to-r from-purple-800 via-violet-700 to-indigo-700 px-7 py-5">
-        <h2 className="text-2xl font-bold text-white">Check Out</h2>
-        <p className="text-sm text-purple-100">Find your name, choose where you&apos;re going, then pick your teacher.</p>
+    <div className="frost-card overflow-hidden rounded-[32px]">
+      <div className="frost-head px-7 pt-6 sm:px-10 sm:pt-8">
+        {showBrand && (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="w-20 shrink-0 sm:w-24" aria-hidden />
+            <div className="flex-1 text-center text-3xl font-extrabold leading-none tracking-tight tabular-nums text-ink sm:text-[40px]">{clock}</div>
+            <img src="/logo.png" alt="Wildcats" className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24" />
+          </div>
+        )}
+        <h2 className="text-[32px] font-bold tracking-tight text-ink sm:text-[38px]">Check Out</h2>
+        <p className="mt-1 text-sm text-muted sm:text-base">Find your name, choose where you&apos;re going, then pick your teacher.</p>
       </div>
 
-      <div className="p-7">
+      <div className="px-7 pb-7 pt-6 sm:px-10 sm:pb-10">
         {/* Name */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Your Name</label>
+        <label className={labelCls}>Your Name</label>
         <div className="relative mb-3">
           <input type="text" value={search}
             onChange={(e) => { setSearch(e.target.value); setStudentId(''); setFocused(true) }}
             onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
             placeholder="Type your name…" className={inputCls} />
           {focused && !studentId && (
-            <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+            <div className="frost-sheet absolute z-20 mt-1.5 max-h-64 w-full overflow-y-auto rounded-2xl">
               {filtered.length === 0 ? (
                 <p className="px-4 py-3 text-sm text-gray-400">No students match “{search}”.</p>
               ) : (
                 filtered.map((s) => (
-                  <button key={s.id} type="button" onClick={() => { setStudentId(s.id); setSearch(s.name); setFocused(false) }}
-                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-purple-50">{s.name}</button>
+                  <button key={s.id} type="button" onClick={() => { setStudentId(s.id); setSearch(displayName(s.name)); setFocused(false) }}
+                    className="block w-full px-4 py-3 text-left text-sm text-gray-900 hover:bg-brand-soft">{displayName(s.name)}</button>
                 ))
               )}
             </div>
           )}
         </div>
         <select value={studentId}
-          onChange={(e) => { const id = e.target.value; setStudentId(id); setSearch(students.find((s) => s.id === id)?.name ?? '') }}
-          className={`mb-6 ${inputCls}`}>
+          onChange={(e) => { const id = e.target.value; setStudentId(id); setSearch(displayName(students.find((s) => s.id === id)?.name)) }}
+          className={`mb-7 ${selectCls}`}>
           <option value="">…or pick from the list</option>
-          {sorted.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {sorted.map((s) => <option key={s.id} value={s.id}>{displayName(s.name)}</option>)}
         </select>
 
         {/* Location tiles */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Where are you going?</label>
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <label className={labelCls}>Where are you going?</label>
+        <div className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           {LOCATIONS.map((l) => {
             const on = location === l.name
             return (
               <button key={l.name} onClick={() => setLocation(l.name)}
-                className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 py-5 text-sm font-bold transition active:scale-95 ${on ? 'border-transparent bg-gradient-to-br from-purple-700 to-indigo-700 text-white shadow-md' : 'border-gray-200 bg-white text-gray-700 hover:border-purple-300 hover:bg-purple-50'}`}>
-                <span className="text-3xl">{l.icon}</span>
-                {l.name}
+                aria-pressed={on}
+                className={`frost-tile relative flex flex-col items-start gap-3 rounded-[20px] px-4 py-[18px] text-left transition active:scale-[0.97] ${on ? 'ring-[2.5px] ring-[#5b4be6] shadow-[0_18px_36px_-14px_rgba(91,75,230,.55)]' : 'hover:-translate-y-0.5'}`}>
+                <span className="grid h-[52px] w-[52px] place-items-center rounded-[15px] border border-white/70 text-[28px] leading-none" style={{ background: l.color + '38' }}>
+                  {l.icon}
+                </span>
+                <span className="text-base font-bold text-ink">{l.name}</span>
+                {on && (
+                  <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#5b4be6] text-white">
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3}><path d="M20 6 9 17l-5-5" /></svg>
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
 
         {/* Teacher */}
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Your Current Teacher</label>
-        <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className={`mb-6 ${inputCls}`}>
+        <label className={labelCls}>Your Current Teacher</label>
+        <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className={`mb-7 ${selectCls}`}>
           <option value="">Choose your teacher</option>
           {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
 
         <button onClick={handleCheckout} disabled={!ready}
-          className={`w-full rounded-2xl py-4 text-lg font-bold text-white shadow-sm transition active:scale-[0.98] ${ready ? 'bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800' : 'cursor-not-allowed bg-gray-300'}`}>
+          className={`w-full rounded-[20px] py-[18px] text-lg font-bold text-white transition active:scale-[0.98] ${ready ? 'bg-brand shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_16px_32px_-12px_rgba(91,75,230,.7)] hover:brightness-105' : 'cursor-not-allowed bg-[#5b4be6]/30'}`}>
           {ready ? `Check Out — ${firstName}` : 'Check Out'}
         </button>
 
@@ -263,8 +286,10 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
         )}
       </div>
 
+      {/* Overlays render into <body> so the frosted card can't trap them. */}
+      <Portal>
       {showPin && selectedStudent && (
-        <PinModal title={`PIN for ${firstName}`} onSubmit={submitCheckout} onClose={() => setShowPin(false)} />
+        <PinModal title={`Hi ${firstName} — enter your PIN`} submitLabel="Check Out" onSubmit={submitCheckout} onClose={() => setShowPin(false)} />
       )}
 
       {/* Location full → join the line */}
@@ -276,7 +301,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
             <p className="mb-5 text-sm text-gray-500">Do you want to wait in line? You&apos;d be <span className="font-bold text-gray-900">#{queuePrompt.position}</span>. We&apos;ll show your name on the screen when it&apos;s your turn.</p>
             <div className="flex gap-3">
               <button onClick={() => { setQueuePrompt(null); setPendingPin(''); resetForm() }} className="flex-1 rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">No thanks</button>
-              <button onClick={joinQueue} className="flex-1 rounded-xl bg-purple-800 py-3 text-sm font-semibold text-white hover:bg-purple-900">Join the line</button>
+              <button onClick={joinQueue} className="flex-1 rounded-xl bg-brand py-3 text-sm font-semibold text-white hover:brightness-105">Join the line</button>
             </div>
           </div>
         </div>
@@ -358,6 +383,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
           <button onClick={() => setLimitVideo(null)} className="mt-6 rounded-xl bg-white px-8 py-3 text-lg font-bold text-gray-900 hover:bg-gray-100">Close</button>
         </div>
       )}
+      </Portal>
     </div>
   )
 }

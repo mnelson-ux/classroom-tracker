@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
+import { toast } from '@/components/Toast'
 
 interface SettingRow {
   key: string
@@ -86,7 +87,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
     const data = await res.json()
     setResetting('')
     if (!res.ok) { setError(data.error ?? 'Reset failed'); return }
-    setResetMsg(data.message ?? 'Done')
+    setResetMsg(data.message ?? 'Done'); toast(data.message ?? 'Done')
     onRefresh()
     setTimeout(() => setResetMsg(''), 6000)
   }
@@ -106,7 +107,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
     })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setSaving(false); return }
-    setSaved(true); onRefresh(); setSaving(false)
+    toast('Settings saved'); setSaved(true); onRefresh(); setSaving(false)
     setTimeout(() => setSaved(false), 3000)
   }
 
@@ -118,7 +119,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
     { title: 'Locations', keys: ['locations'] },
   ]
 
-  const input = 'w-full max-w-md rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
+  const input = 'w-full max-w-md rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25'
 
   return (
     <div>
@@ -127,7 +128,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
       <div className="space-y-6">
         {groups.map((group) => (
           <div key={group.title} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">{group.title}</h3>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">{group.title}</h3>
             <div className="space-y-5">
               {group.keys.map((key) => {
                 const setting = settings.find((s) => s.key === key)
@@ -155,10 +156,10 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
 
       {/* Automatic year-end reset (saved with the Save Settings button) */}
       <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Automatic Year-End Reset</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Automatic Year-End Reset</h3>
         <label className="flex cursor-pointer items-center gap-3">
           <input type="checkbox" checked={autoEnabled} onChange={(e) => toggleAuto(e.target.checked)}
-            className="h-5 w-5 rounded border-gray-300 text-purple-800 focus:ring-purple-700" />
+            className="h-5 w-5 rounded border-gray-300 text-brand-ink focus:ring-[#5b4be6]/25" />
           <span className="text-sm font-medium text-gray-900">
             Automatically delete all checkout history once a year for {label}
           </span>
@@ -169,7 +170,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
             <p className="mb-2 text-xs text-gray-500">Only the month and day are used. The reset runs the next time an admin opens the panel on or after this date.</p>
             <input type="date" value={values['auto_reset_date'] ?? ''}
               onChange={(e) => setValues({ ...values, auto_reset_date: e.target.value })}
-              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+              className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
           </div>
         )}
         <p className="mt-3 text-xs text-amber-700">Tip: export a CSV backup (below) before your reset date. Click “Save Settings” to apply changes.</p>
@@ -177,7 +178,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
 
       <div className="mt-6 flex items-center gap-4">
         <button onClick={handleSave} disabled={saving}
-          className="rounded-xl bg-purple-800 px-8 py-3 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+          className="rounded-xl bg-brand px-8 py-3 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
           {saving ? 'Saving...' : 'Save Settings'}
         </button>
         {saved && <span className="text-sm font-semibold text-emerald-600">✓ Settings saved</span>}

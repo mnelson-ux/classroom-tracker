@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
+import { toast } from '@/components/Toast'
+import { displayName } from '@/lib/names'
 
 interface Pair {
   id: string
@@ -34,7 +36,7 @@ export default function KeepApartManager({ students, token, school }: { students
     const res = await fetch('/api/admin/keep-apart', { method: 'POST', headers: h, body: JSON.stringify({ school, studentA: a, studentB: b }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error ?? 'Could not add'); return }
-    setA(''); setB(''); load()
+    toast('Keep-apart pair added'); setA(''); setB(''); load()
   }
 
   const remove = async (id: string) => {
@@ -42,7 +44,7 @@ export default function KeepApartManager({ students, token, school }: { students
     load()
   }
 
-  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const select = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   return (
     <div>
@@ -54,13 +56,13 @@ export default function KeepApartManager({ students, token, school }: { students
 
       {/* Add a pair */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add a keep-apart pair</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add a keep-apart pair</h3>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end">
           <div>
             <label className="mb-1 block text-xs font-semibold text-gray-600">Student A</label>
             <select value={a} onChange={(e) => setA(e.target.value)} className={select}>
               <option value="">Choose a student…</option>
-              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === b}>{s.name}</option>)}
+              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === b}>{displayName(s.name)}</option>)}
             </select>
           </div>
           <div className="hidden pb-2.5 text-center text-sm font-bold text-gray-400 sm:block">✕</div>
@@ -68,11 +70,11 @@ export default function KeepApartManager({ students, token, school }: { students
             <label className="mb-1 block text-xs font-semibold text-gray-600">Student B</label>
             <select value={b} onChange={(e) => setB(e.target.value)} className={select}>
               <option value="">Choose a student…</option>
-              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === a}>{s.name}</option>)}
+              {sorted.map((s) => <option key={s.id} value={s.id} disabled={s.id === a}>{displayName(s.name)}</option>)}
             </select>
           </div>
           <button onClick={add} disabled={!a || !b}
-            className="rounded-xl bg-purple-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">Add pair</button>
+            className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">Add pair</button>
         </div>
         {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
       </div>
@@ -88,9 +90,9 @@ export default function KeepApartManager({ students, token, school }: { students
             {pairs.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-4">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                  <span className="font-semibold text-gray-900">{p.a?.name ?? 'Unknown'}</span>
+                  <span className="font-semibold text-gray-900">{p.a?.name ? displayName(p.a.name) : 'Unknown'}</span>
                   <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">keep apart</span>
-                  <span className="font-semibold text-gray-900">{p.b?.name ?? 'Unknown'}</span>
+                  <span className="font-semibold text-gray-900">{p.b?.name ? displayName(p.b.name) : 'Unknown'}</span>
                 </div>
                 <button onClick={() => remove(p.id)} className="shrink-0 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600">Remove</button>
               </li>

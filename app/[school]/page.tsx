@@ -12,6 +12,7 @@ import TeacherTools from '@/components/TeacherTools'
 import MyPassModal from '@/components/MyPassModal'
 import { primeAudio } from '@/lib/passAudio'
 import type { Student, Teacher, Checkout, Settings, AuthState } from '@/lib/types'
+import { registerNames } from '@/lib/names'
 
 function useClock() {
   const [time, setTime] = useState('')
@@ -54,7 +55,7 @@ export default function SchoolHomePage() {
         sRes.json().catch(() => []), tRes.json().catch(() => []),
         cRes.json().catch(() => []), stRes.json().catch(() => ({})),
       ])
-      if (Array.isArray(s)) setStudents(s)
+      if (Array.isArray(s)) { registerNames(s.map((x: { name: string }) => x.name)); setStudents(s) }
       if (Array.isArray(t)) setTeachers(t)
       if (Array.isArray(c)) setActiveCheckouts(c)
       if (st && typeof st === 'object' && !st.error) setSettings(st)
@@ -98,7 +99,7 @@ export default function SchoolHomePage() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 p-6 text-center">
         <p className="text-xl font-bold text-gray-900">School not found</p>
         <p className="text-gray-500">Use <span className="font-mono">/hs</span> for High School or <span className="font-mono">/ms</span> for Middle School.</p>
-        <a href="/" className="rounded-xl bg-purple-800 px-6 py-3 font-semibold text-white hover:bg-purple-900">Go to Home</a>
+        <a href="/" className="rounded-xl bg-brand px-6 py-3 font-semibold text-white transition hover:brightness-105">Go to Home</a>
       </div>
     )
   }
@@ -108,13 +109,12 @@ export default function SchoolHomePage() {
     return <TeacherTools token={auth.token} onLogout={handleLogout} initialSchool={school} />
   }
 
-  const pageTitle = settings.page_title ?? `${schoolLabel(school)} Check-In/Out Tracker`
   const teacherForGreenScreen = greenScreen ? teachers.find(t => t.id === greenScreen.checkout.teacher_id) : undefined
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-purple-800" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#5b4be6]" />
       </div>
     )
   }
@@ -127,47 +127,42 @@ export default function SchoolHomePage() {
           alertMinutes={parseInt(settings.overtime_alert_minutes ?? '15')} />
       )}
 
-      {/* Header — frosted purple→indigo gradient with gold accent */}
-      <header className="sticky top-0 z-10 bg-gradient-to-r from-purple-800/90 to-indigo-800/90 shadow-lg backdrop-blur-lg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div>
-            <h1 className="text-xl font-bold text-white">{pageTitle}</h1>
-            <p className="text-sm font-semibold text-amber-300">{schoolLabel(school)} · {clock}</p>
-          </div>
-          {auth?.isAuthenticated ? (
-            <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-purple-200 sm:block">{auth.userName}</span>
-              <a href={`/reports?school=${school}`} className="rounded-full bg-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/30 transition">Reports</a>
-              {auth.userType === 'admin' && (
-                <a href="/admin" className="rounded-full bg-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/30 transition">Admin Panel</a>
-              )}
-              <button onClick={handleLogout} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 transition">Log Out</button>
-            </div>
-          ) : (
-            <button onClick={() => setShowLogin(true)} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 transition">Staff Login</button>
-          )}
-        </div>
-        <div className="h-1 w-full bg-gradient-to-r from-amber-300 via-amber-400 to-amber-300" />
-      </header>
-
       <main className="mx-auto max-w-6xl px-4 py-8">
         <div className="mx-auto mb-6 max-w-2xl">
+          {/* Slim top row — school + staff controls (logo & clock live in the box) */}
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <p className="text-sm font-semibold text-brand-ink">{schoolLabel(school)}</p>
+            {auth?.isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <span className="hidden text-sm text-muted sm:block">{auth.userName}</span>
+                <a href={`/reports?school=${school}`} className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Reports</a>
+                {auth.userType === 'admin' && (
+                  <a href="/admin" className="rounded-full bg-brand-soft px-4 py-2 text-sm font-semibold text-brand-ink transition hover:brightness-95">Admin Panel</a>
+                )}
+                <button onClick={handleLogout} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Log Out</button>
+              </div>
+            ) : (
+              <button onClick={() => setShowLogin(true)} className="rounded-full border border-hairline px-4 py-2 text-sm font-semibold text-muted transition hover:bg-gray-50">Staff Login</button>
+            )}
+          </div>
+
           <CheckoutPanel students={students} teachers={teachers}
-            activeCheckouts={activeCheckouts} onCheckoutSuccess={(co, st) => setGreenScreen({ checkout: co, student: st })} />
+            activeCheckouts={activeCheckouts} onCheckoutSuccess={(co, st) => setGreenScreen({ checkout: co, student: st })}
+            showBrand clock={clock} />
         </div>
 
         {!auth?.isAuthenticated && (
           <button onClick={() => setShowMyPass(true)}
-            className="mb-8 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-purple-200 bg-white py-4 text-base font-bold text-purple-800 shadow-sm transition hover:bg-purple-50">
+            className="glass-panel mb-8 flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold text-brand-ink transition hover:-translate-y-0.5">
             🎫 Already have a pass? Tap to show it
           </button>
         )}
 
         {auth?.isAuthenticated && (auth.userType === 'teacher' || auth.userType === 'admin') && (
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="shp-card p-6">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">Currently Out</h2>
-              <span className="rounded-full bg-purple-100 px-3 py-1 text-sm font-semibold text-purple-800">
+              <h2 className="text-lg font-bold text-ink">Currently Out</h2>
+              <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink">
                 {activeCheckouts.length} student{activeCheckouts.length !== 1 ? 's' : ''}
               </span>
             </div>

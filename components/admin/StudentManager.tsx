@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { nameMatches } from '@/lib/search'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
+import { toast } from '@/components/Toast'
+import { displayName } from '@/lib/names'
 
 interface Props {
   students: Student[]
@@ -27,8 +29,8 @@ export default function StudentManager({ students, token, school, onRefresh }: P
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
   const filtered = search.trim() ? students.filter((s) => nameMatches(s.name, search)) : students
 
-  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-700/20'
-  const select = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const input = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-[#5b4be6] focus:outline-none focus:ring-2 focus:ring-[#5b4be6]/25'
+  const select = 'rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   // Parse one CSV/TSV line, respecting double-quoted fields.
   const parseLine = (line: string, delim: string): string[] => {
@@ -103,7 +105,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     const res = await fetch('/api/admin/students', { method: 'POST', headers, body: JSON.stringify({ name: form.name, gender: form.gender, pin: form.pin, bathroom_limit_minutes: form.bathroomLimit, school }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setForm(emptyForm); onRefresh(); setLoading(false)
+    toast(`Added ${form.name}`); setForm(emptyForm); onRefresh(); setLoading(false)
   }
 
   const startEdit = (s: Student) => {
@@ -122,11 +124,12 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     const res = await fetch(`/api/admin/students/${editId}`, { method: 'PUT', headers, body: JSON.stringify(body) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setEditId(null); onRefresh(); setLoading(false)
+    toast('Student saved'); setEditId(null); onRefresh(); setLoading(false)
   }
 
   const handleToggle = async (id: string, active: boolean) => {
-    await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ active: !active }) })
+    const r = await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ active: !active }) })
+    if (r.ok) toast(active ? 'Student deactivated' : 'Student activated'); else toast.error('Could not update the student')
     onRefresh()
   }
 
@@ -147,7 +150,8 @@ export default function StudentManager({ students, token, school, onRefresh }: P
   const otherSchool = school === 'hs' ? 'ms' : 'hs'
   const handleMove = async (id: string, name: string) => {
     if (!confirm(`Move ${name} to ${schoolLabel(otherSchool)}?`)) return
-    await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ school: otherSchool }) })
+    const r = await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ school: otherSchool }) })
+    if (r.ok) toast(`Moved ${name} to ${schoolLabel(otherSchool)}`); else toast.error('Could not move the student')
     onRefresh()
   }
 
@@ -156,6 +160,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     setError('')
     const res = await fetch(`/api/admin/students/${id}`, { method: 'DELETE', headers })
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error ?? 'Delete failed'); return }
+    toast(`Deleted ${name}`)
     onRefresh()
   }
 
@@ -165,7 +170,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
 
       {/* Add form */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add New Student</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add New Student</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <input type="text" placeholder="Full name (Last, First)" value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} />
@@ -178,7 +183,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
           <input type="number" min="0" placeholder="Bathroom min (optional)" value={form.bathroomLimit}
             onChange={(e) => setForm({ ...form, bathroomLimit: e.target.value })} className={input} />
           <button onClick={handleAdd} disabled={loading}
-            className="rounded-xl bg-purple-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-40">
+            className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-40">
             Add Student
           </button>
         </div>
@@ -188,7 +193,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
 
       {/* Bulk import */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-purple-800">Import from PowerSchool</h3>
+        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-ink">Import from PowerSchool</h3>
         <p className="mb-4 text-sm text-gray-500">
           Upload a CSV or tab-delimited file exported from PowerSchool. It should have a header row including a
           name column (<span className="font-mono text-xs">LastFirst</span>, or separate{' '}
@@ -197,7 +202,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
           <span className="font-mono text-xs">PIN</span> column to set PINs, or leave it out and a random 5-digit
           PIN will be generated for each student.
         </p>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-purple-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-900">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105">
           {importing ? 'Importing...' : 'Choose CSV file'}
           <input
             type="file"
@@ -223,7 +228,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                       {importResult.generated.map((g, i) => (
                         <tr key={i}>
                           <td className="px-3 py-1.5 text-gray-900">{g.name}</td>
-                          <td className="px-3 py-1.5 font-mono font-bold text-purple-800">{g.pin}</td>
+                          <td className="px-3 py-1.5 font-mono font-bold text-brand-ink">{g.pin}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -259,7 +264,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                   <>
                     <td className="px-4 py-3">
                       <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <select value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value as 'male' | 'female' })}
@@ -271,27 +276,27 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                     <td className="px-4 py-3">
                       <input type="number" min="0" placeholder="Default" value={editForm.bathroomLimit}
                         onChange={(e) => setEditForm({ ...editForm, bathroomLimit: e.target.value })}
-                        className="w-24 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-24 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <input type="text" placeholder="New PIN (blank = keep)" maxLength={5} value={editForm.pin}
                         onChange={(e) => setEditForm({ ...editForm, pin: e.target.value.replace(/\D/g, '') })}
-                        className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none" />
+                        className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none" />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <button onClick={handleSaveEdit} className="rounded-lg bg-purple-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-900">Save</button>
+                        <button onClick={handleSaveEdit} className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105">Save</button>
                         <button onClick={() => setEditId(null)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-50">Cancel</button>
                       </div>
                     </td>
                   </>
                 ) : (
                   <>
-                    <td className="px-4 py-3 font-medium text-gray-900">{s.name}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900" title={s.name}>{displayName(s.name)}</td>
                     <td className="px-4 py-3 capitalize text-gray-500">{s.gender}</td>
                     <td className="px-4 py-3">
                       {s.bathroom_limit_minutes != null ? (
-                        <span className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-800" title="IEP/504 accommodation">
+                        <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink" title="IEP/504 accommodation">
                           ⏱ {s.bathroom_limit_minutes} min
                         </span>
                       ) : (
@@ -306,12 +311,12 @@ export default function StudentManager({ students, token, school, onRefresh }: P
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <button onClick={() => startEdit(s)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-50">Edit</button>
-                        <button onClick={() => handleResetPin(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50">Reset PIN</button>
+                        <button onClick={() => handleResetPin(s.id, displayName(s.name))} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50">Reset PIN</button>
                         <button onClick={() => handleToggle(s.id, s.active)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50">
                           {s.active ? 'Deactivate' : 'Activate'}
                         </button>
-                        <button onClick={() => handleMove(s.id, s.name)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-50">→ {schoolLabel(otherSchool)}</button>
-                        <button onClick={() => handleDelete(s.id, s.name)} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
+                        <button onClick={() => handleMove(s.id, displayName(s.name))} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brand-ink hover:bg-brand-soft">→ {schoolLabel(otherSchool)}</button>
+                        <button onClick={() => handleDelete(s.id, displayName(s.name))} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50">Delete</button>
                       </div>
                     </td>
                   </>

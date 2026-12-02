@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
 import { minutesToLabel, minutesToHHMM } from '@/lib/timeWindows'
 import type { ProtectedTime } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 const COMMON_TZ = [
   'America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
@@ -44,7 +45,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
     })
     const data = await res.json()
     if (!res.ok) { setError(data.error ?? 'Could not add'); return }
-    setLabel(''); load()
+    toast('Protected time added'); setLabel(''); load()
   }
 
   const remove = async (id: string) => {
@@ -63,7 +64,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
     setSavedTz(true); setTimeout(() => setSavedTz(false), 2500)
   }
 
-  const input = 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-purple-700 focus:outline-none'
+  const input = 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-[#5b4be6] focus:outline-none'
 
   return (
     <div>
@@ -75,7 +76,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
 
       {/* Timezone */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-purple-800">Timezone</h3>
+        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-brand-ink">Timezone</h3>
         <p className="mb-3 text-xs text-gray-500">Used to know your school&apos;s local clock time. Set this once.</p>
         <div className="flex items-center gap-3">
           <select value={tz} onChange={(e) => saveTz(e.target.value)} className={input}>
@@ -88,7 +89,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
 
       {/* Add window */}
       <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-purple-800">Add a protected window</h3>
+        <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-brand-ink">Add a protected window</h3>
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-gray-600">Label (optional)</label>
@@ -102,7 +103,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
             <label className="mb-1 block text-xs font-semibold text-gray-600">End</label>
             <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={input} />
           </div>
-          <button onClick={add} className="rounded-xl bg-purple-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-purple-900">Add</button>
+          <button onClick={add} className="rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:brightness-105">Add</button>
         </div>
         {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
       </div>

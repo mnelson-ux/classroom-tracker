@@ -49,8 +49,8 @@ export default function NursePass({ token, name, school, onClose }: {
     <div className="fixed inset-0 z-40 flex flex-col bg-red-500">
       {overtime && <div className="pointer-events-none absolute inset-0 z-10 animate-pulse ring-[10px] ring-inset ring-white" />}
       <div className="flex items-center justify-between px-8 pt-8">
-        <div className="rounded-full bg-white/20 px-4 py-2"><p className="text-sm font-semibold text-white">🩺 Nurse</p></div>
-        <div className="rounded-full bg-white/20 px-4 py-2"><p className="text-sm font-semibold text-white">Anonymous pass</p></div>
+        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md"><p className="text-sm font-semibold text-white">🩺 Nurse</p></div>
+        <div className="rounded-full border border-white/30 bg-white/20 px-4 py-2 backdrop-blur-md"><p className="text-sm font-semibold text-white">Anonymous pass</p></div>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
@@ -63,9 +63,9 @@ export default function NursePass({ token, name, school, onClose }: {
           <h1 className="text-5xl font-bold text-white sm:text-7xl">{first}</h1>
           {last && <p className="mt-2 text-xl font-medium text-white/80">{last}</p>}
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <p className="text-6xl font-bold tabular-nums text-white">{elapsed}</p>
-          <p className="text-base text-white/70">This visit is not recorded.</p>
+        <div className="rounded-[28px] border border-white/35 bg-white/15 px-10 py-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,.4),0_20px_44px_-18px_rgba(0,0,0,.45)] backdrop-blur-xl">
+          <p className="text-6xl font-bold tabular-nums text-white sm:text-7xl">{elapsed}</p>
+          <p className="mt-1 text-base font-medium text-white/80">This visit is not recorded.</p>
         </div>
       </div>
 
