@@ -59,6 +59,13 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   useOvertimeAlert(overtime)
   useWakeLock()
 
+  // The kiosk page behind the pass shouldn't scroll while the pass is up.
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
   // Teacher-issued passes are always blue; otherwise color by destination.
   // Bathroom is a true yellow with dark text (white on yellow can't be read
   // across a room); the others keep white text on slightly deepened tints.
@@ -90,7 +97,7 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   const firstName = firstNameOf(student.name)
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden"
+    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
       style={{ ...glassVars, color: theme.fg, background: `linear-gradient(160deg, ${theme.from} 0%, ${theme.to} 100%)` }}>
       <div aria-hidden className="pointer-events-none absolute -left-56 -top-56 h-[700px] w-[700px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.28),transparent_66%)]" />
       <div aria-hidden className="pointer-events-none absolute -right-60 bottom-24 h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.18),transparent_66%)]" />
@@ -98,7 +105,7 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
       {overtime && <div className="pointer-events-none absolute inset-0 z-10 animate-pulse ring-[10px] ring-inset ring-red-600" />}
 
       {/* Top info strip */}
-      <div className="relative flex items-center justify-between gap-3 px-6 pt-8 sm:px-14 sm:pt-11">
+      <div className="relative flex shrink-0 items-center justify-between gap-3 px-6 pt-[clamp(14px,3.5vh,44px)] sm:px-14">
         <span className="pass-glass inline-flex items-center gap-2.5 rounded-full py-2.5 pl-3 pr-[18px] text-base font-bold">
           <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/90 text-[17px] leading-none">{theme.icon}</span>
           {checkout.location}
@@ -107,29 +114,29 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
       </div>
 
       {/* Center content */}
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(8px,2.2vh,24px)] px-6 py-2 text-center">
         {/* Rotating globe inside a spinning ring — motion proves this is live, not a screenshot */}
-        <div className="pass-glass relative grid h-28 w-28 place-items-center rounded-full">
+        <div className="pass-glass relative grid aspect-square h-[clamp(56px,11vh,112px)] shrink-0 place-items-center rounded-full">
           <div className="absolute inset-1.5 animate-spin rounded-full border-4" style={{ animationDuration: '2s', borderColor: theme.track, borderTopColor: theme.fg }} />
-          <span className="text-5xl" role="img" aria-label="rotating globe">{globe}</span>
+          <span className="text-[clamp(26px,5vh,48px)] leading-none" role="img" aria-label="rotating globe">{globe}</span>
         </div>
 
         <div>
-          <p className="text-[15px] font-bold uppercase tracking-[0.22em]" style={{ color: theme.fgSoft }}>Checked Out</p>
-          <h1 className="mt-1.5 text-6xl font-extrabold leading-none tracking-tight sm:text-[104px]">{firstName}</h1>
-          <p className="mt-2 text-2xl font-semibold" style={{ color: theme.fgSoft }}>{student.name.split(',')[0]}</p>
+          <p className="text-[clamp(12px,1.9vh,15px)] font-bold uppercase tracking-[0.22em]" style={{ color: theme.fgSoft }}>Checked Out</p>
+          <h1 className="mt-1 text-[clamp(40px,min(10vh,15vw),104px)] font-extrabold leading-none tracking-tight">{firstName}</h1>
+          <p className="mt-1.5 text-[clamp(16px,3vh,24px)] font-semibold" style={{ color: theme.fgSoft }}>{student.name.split(',')[0]}</p>
         </div>
 
         {/* Big date — readable from across the room */}
-        <p className="text-3xl font-bold sm:text-4xl">{today}</p>
+        <p className="text-[clamp(18px,min(3.6vh,6vw),36px)] font-bold">{today}</p>
 
-        <div className="pass-glass min-w-[300px] rounded-[36px] px-12 pb-6 pt-7 shadow-[0_30px_70px_-28px_rgba(0,0,0,.35)] sm:min-w-[380px] sm:px-16">
-          <p className="text-6xl font-extrabold leading-none tabular-nums tracking-tight sm:text-[92px]">{elapsed}</p>
-          <p className="mt-2.5 text-[17px] font-semibold" style={{ color: theme.fgSoft }}>
+        <div className="pass-glass min-w-[280px] rounded-[clamp(24px,4vh,36px)] px-10 pb-[clamp(12px,2.4vh,24px)] pt-[clamp(14px,2.8vh,28px)] shadow-[0_30px_70px_-28px_rgba(0,0,0,.35)] sm:min-w-[380px] sm:px-16">
+          <p className="text-[clamp(40px,min(9vh,14vw),92px)] font-extrabold leading-none tabular-nums tracking-tight">{elapsed}</p>
+          <p className="mt-2 text-[clamp(13px,2vh,17px)] font-semibold" style={{ color: theme.fgSoft }}>
             Left at {formatTime(checkout.check_out_time)}{alertMinutes > 0 ? ` · limit ${alertMinutes} min` : ''}
           </p>
           {limitPct != null && (
-            <div aria-hidden className="mt-4 h-2 overflow-hidden rounded-full" style={{ background: theme.track }}>
+            <div aria-hidden className="mt-[clamp(8px,1.6vh,16px)] h-2 overflow-hidden rounded-full" style={{ background: theme.track }}>
               <div className="h-full rounded-full transition-[width] duration-1000" style={{ width: `${limitPct}%`, background: overtime ? '#dc2626' : theme.fg }} />
             </div>
           )}
@@ -137,15 +144,15 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
       </div>
 
       {/* Check back in button */}
-      <div className="relative z-20 px-6 pb-10 sm:px-14 sm:pb-12">
+      <div className="relative z-20 shrink-0 px-6 pb-[max(clamp(14px,4vh,48px),env(safe-area-inset-bottom))] sm:px-14">
         {overtime && (
-          <div className="mb-4 animate-pulse rounded-2xl bg-red-600 px-4 py-3 text-center shadow-lg">
-            <p className="text-xl font-extrabold text-white">⏰ You&apos;re over {alertMinutes} minutes — check back in now!</p>
+          <div className="mb-3 animate-pulse rounded-2xl bg-red-600 px-4 py-[clamp(6px,1.4vh,12px)] text-center shadow-lg">
+            <p className="text-[clamp(15px,2.4vh,20px)] font-extrabold text-white">⏰ You&apos;re over {alertMinutes} minutes — check back in now!</p>
           </div>
         )}
         <button
           onClick={() => setShowPin(true)}
-          className={`flex h-[76px] w-full items-center justify-center gap-2.5 rounded-[26px] text-[21px] font-extrabold transition active:scale-[0.98] ${overtime ? 'bg-red-600 text-white ring-4 ring-white/70 hover:bg-red-700' : 'border border-white/95 bg-white/95 text-ink shadow-[0_20px_44px_-18px_rgba(0,0,0,.35),inset_0_1px_0_#fff] hover:bg-white'}`}
+          className={`flex h-[clamp(56px,9vh,76px)] w-full items-center justify-center gap-2.5 rounded-[26px] text-[21px] font-extrabold transition active:scale-[0.98] ${overtime ? 'bg-red-600 text-white ring-4 ring-white/70 hover:bg-red-700' : 'border border-white/95 bg-white/95 text-ink shadow-[0_20px_44px_-18px_rgba(0,0,0,.35),inset_0_1px_0_#fff] hover:bg-white'}`}
         >
           <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={overtime ? '#fff' : '#5b4be6'} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
           Check Back In

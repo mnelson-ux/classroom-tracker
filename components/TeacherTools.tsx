@@ -393,7 +393,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                   <div className="py-10 text-center"><div className="text-3xl text-gray-300">✓</div><p className="mt-2 text-sm text-muted">No students are out right now.</p></div>
                 ) : isAll ? (
                   <div className="grid gap-5 md:grid-cols-2 md:divide-x md:divide-[color:var(--line)]">
-                    {SCHOOLS.map((sc) => {
+                    {/* Middle School on the left, High School on the right. */}
+                    {[...SCHOOLS].sort((a, b) => (a.id === 'ms' ? -1 : b.id === 'ms' ? 1 : 0)).map((sc) => {
                       const list = active.filter((c) => c.school === sc.id)
                       const chip = sc.id === 'ms' ? 'bg-teal-100 text-teal-700' : 'bg-indigo-100 text-indigo-700'
                       return (
