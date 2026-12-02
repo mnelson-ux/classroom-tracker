@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import VersionChecker from '@/components/VersionChecker'
+import Toaster from '@/components/Toast'
+import { themeBootScript } from '@/lib/themeScript'
 import './globals.css'
 
 const inter = Inter({
@@ -26,10 +28,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Applies a saved dark theme on staff routes before first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className={`${inter.variable} min-h-screen font-sans text-gray-900 antialiased`}>
         <VersionChecker />
         {children}
+        <Toaster />
       </body>
     </html>
   )

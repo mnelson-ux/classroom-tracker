@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
 import { minutesToLabel, minutesToHHMM } from '@/lib/timeWindows'
 import type { ProtectedTime } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 const COMMON_TZ = [
   'America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
@@ -44,7 +45,7 @@ export default function ProtectedTimeManager({ token, school }: { token: string;
     })
     const data = await res.json()
     if (!res.ok) { setError(data.error ?? 'Could not add'); return }
-    setLabel(''); load()
+    toast('Protected time added'); setLabel(''); load()
   }
 
   const remove = async (id: string) => {

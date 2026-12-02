@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { nameMatches } from '@/lib/search'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 interface Props {
   students: Student[]
@@ -103,7 +104,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     const res = await fetch('/api/admin/students', { method: 'POST', headers, body: JSON.stringify({ name: form.name, gender: form.gender, pin: form.pin, bathroom_limit_minutes: form.bathroomLimit, school }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setForm(emptyForm); onRefresh(); setLoading(false)
+    toast(`Added ${form.name}`); setForm(emptyForm); onRefresh(); setLoading(false)
   }
 
   const startEdit = (s: Student) => {
@@ -122,11 +123,12 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     const res = await fetch(`/api/admin/students/${editId}`, { method: 'PUT', headers, body: JSON.stringify(body) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setEditId(null); onRefresh(); setLoading(false)
+    toast('Student saved'); setEditId(null); onRefresh(); setLoading(false)
   }
 
   const handleToggle = async (id: string, active: boolean) => {
-    await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ active: !active }) })
+    const r = await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ active: !active }) })
+    if (r.ok) toast(active ? 'Student deactivated' : 'Student activated'); else toast.error('Could not update the student')
     onRefresh()
   }
 
@@ -147,7 +149,8 @@ export default function StudentManager({ students, token, school, onRefresh }: P
   const otherSchool = school === 'hs' ? 'ms' : 'hs'
   const handleMove = async (id: string, name: string) => {
     if (!confirm(`Move ${name} to ${schoolLabel(otherSchool)}?`)) return
-    await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ school: otherSchool }) })
+    const r = await fetch(`/api/admin/students/${id}`, { method: 'PUT', headers, body: JSON.stringify({ school: otherSchool }) })
+    if (r.ok) toast(`Moved ${name} to ${schoolLabel(otherSchool)}`); else toast.error('Could not move the student')
     onRefresh()
   }
 
@@ -156,6 +159,7 @@ export default function StudentManager({ students, token, school, onRefresh }: P
     setError('')
     const res = await fetch(`/api/admin/students/${id}`, { method: 'DELETE', headers })
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error ?? 'Delete failed'); return }
+    toast(`Deleted ${name}`)
     onRefresh()
   }
 

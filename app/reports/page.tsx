@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Rail from '@/components/Rail'
+import { ReportsSkeleton } from '@/components/Skeleton'
 import { SCHOOLS, isSchool, schoolLabel } from '@/lib/schools'
 import { nameMatches } from '@/lib/search'
 import type { AuthState } from '@/lib/types'
@@ -45,6 +46,9 @@ export default function ReportsPage() {
   const [byHour, setByHour] = useState<Record<string, number[]>>({})
   const [byLoc, setByLoc] = useState<Record<string, PeriodStats>>({})
   const [chartPeriod, setChartPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week')
+  const [byDow, setByDow] = useState<Record<string, number[]>>({})
+  const [overtime, setOvertime] = useState<Record<string, { name: string; trips: number; over: number }[]>>({})
+  const [trend, setTrend] = useState<{ week: string; trips: number; avgMin: number | null }[]>([])
 
   useEffect(() => {
     // Default the school from the ?school= param the site link passes in.
@@ -91,6 +95,9 @@ export default function ReportsPage() {
         if (Array.isArray(d.locations)) setLocations(d.locations)
         if (d.byHour) setByHour(d.byHour)
         if (d.byLocation) setByLoc(d.byLocation)
+        if (d.byDow) setByDow(d.byDow)
+        if (d.overtime) setOvertime(d.overtime)
+        if (Array.isArray(d.trend)) setTrend(d.trend)
       })
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -147,6 +154,31 @@ export default function ReportsPage() {
     .sort((a, b) => b.trips - a.trips)
   const maxLoc = Math.max(1, ...locBars.map((l) => l.trips))
 
+  // Day of week — school days, plus weekend days only if they have trips.
+  const dowCounts = byDow[chartPeriod] ?? []
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const dowIdx = [0, 1, 2, 3, 4, 5, 6].filter((d) => (d >= 1 && d <= 5) || (dowCounts[d] ?? 0) > 0)
+  const maxDow = Math.max(1, ...dowIdx.map((d) => dowCounts[d] ?? 0))
+  const busiestDow = dowIdx.reduce((best, d) => ((dowCounts[d] ?? 0) > (dowCounts[best] ?? 0) ? d : best), dowIdx[0] ?? 1)
+
+  // Overtime per teacher
+  const overBars = (overtime[chartPeriod] ?? []).slice(0, 8)
+  const maxOver = Math.max(1, ...overBars.map((o) => o.over))
+
+  // 8-week average-trip trend (SVG line)
+  const TW = 560, TH = 150, PAD = 22
+  const trendVals = trend.map((t) => t.avgMin)
+  const known = trendVals.filter((v): v is number => v != null)
+  const tMax = Math.max(5, ...known) * 1.15
+  const tx = (i: number) => PAD + (i * (TW - PAD * 2)) / Math.max(1, trend.length - 1)
+  const ty = (v: number) => TH - PAD - (v / tMax) * (TH - PAD * 2)
+  const trendPts = trend.map((t, i) => (t.avgMin != null ? { x: tx(i), y: ty(t.avgMin), t } : null)).filter((p): p is { x: number; y: number; t: (typeof trend)[number] } => !!p)
+  const trendPath = trendPts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const trendArea = trendPts.length > 1 ? `${trendPath} L${trendPts[trendPts.length - 1].x.toFixed(1)},${TH - PAD} L${trendPts[0].x.toFixed(1)},${TH - PAD} Z` : ''
+  const weekLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const lastAvg = known.length ? known[known.length - 1] : null
+  const prevAvg = known.length > 1 ? known[known.length - 2] : null
+
   const RI = (children: ReactNode) => (
     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{children}</svg>
   )
@@ -163,6 +195,10 @@ export default function ReportsPage() {
         logoHref={`/${school}`}
         title="Smart Hall Pass"
         subtitle="Reports"
+        commands={roster.map((st) => ({
+          id: `stu-${st.student_name}`, label: st.student_name, group: 'Students', hint: 'View report →',
+          run: () => { setStudentSearch(st.student_name.replace(/,/g, '')); window.scrollTo({ top: 0, behavior: 'smooth' }) },
+        }))}
         items={[
           { key: 'board', label: 'Board', href: `/${school}`, icon: RI(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
           { key: 'reports', label: 'Reports', href: `/reports?school=${school}`, icon: RI(<><path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" /></>) },
@@ -193,8 +229,9 @@ export default function ReportsPage() {
               <span className="rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700">{schoolLabel(school)}</span>
             )}
           </div>
+        {loading && teachers.length === 0 && <ReportsSkeleton />}
         {/* Trends — charts */}
-        <div className="mb-6">
+        <div className={`mb-6 ${loading && teachers.length === 0 ? 'hidden' : ''}`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-ink">Trends</h2>
             <div className="inline-flex gap-1 rounded-xl border border-hairline bg-white p-1 shadow-card">
@@ -211,7 +248,7 @@ export default function ReportsPage() {
           <div className="shp-card mb-4 p-5">
             <h3 className="text-sm font-bold text-ink">Checkouts by time of day</h3>
             <p className="text-xs text-muted">When students leave class</p>
-            <div className="mt-5 flex h-44 items-end gap-2">
+            <div className="mt-5 flex h-44 items-stretch gap-2">
               {HOURS.map((h) => {
                 const v = hourCounts[h] ?? 0
                 const pct = Math.round((v / maxHour) * 100)
@@ -226,6 +263,93 @@ export default function ReportsPage() {
                 )
               })}
             </div>
+          </div>
+
+          <div className="mb-4 grid gap-4 lg:grid-cols-2">
+            {/* Day of week */}
+            <div className="shp-card p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-sm font-bold text-ink">Checkouts by day of week</h3>
+                {dowCounts.some((v) => v > 0) && <span className="text-xs text-muted">Busiest: <b className="text-ink">{DOW[busiestDow]}</b></span>}
+              </div>
+              <div className="mt-5 flex h-36 items-stretch gap-3">
+                {dowIdx.map((d) => {
+                  const v = dowCounts[d] ?? 0
+                  const pct = Math.round((v / maxDow) * 100)
+                  return (
+                    <div key={d} className="flex flex-1 flex-col items-center gap-1.5" title={`${DOW[d]} — ${v} checkout${v === 1 ? '' : 's'}`}>
+                      <span className="text-[10px] font-semibold tabular-nums text-muted">{v || ''}</span>
+                      <div className="flex w-full flex-1 items-end">
+                        <div className={`w-full rounded-t-lg transition-[height] duration-500 ${d === busiestDow && v > 0 ? 'bg-brand' : 'bg-brand/45'}`} style={{ height: `${v ? Math.max(pct, 3) : 0}%` }} />
+                      </div>
+                      <span className="text-[10px] text-faint">{DOW[d]}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Average trip trend */}
+            <div className="shp-card p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-sm font-bold text-ink">Average trip length</h3>
+                {lastAvg != null && (
+                  <span className="text-xs text-muted">
+                    This week <b className="text-ink">{lastAvg}m</b>
+                    {prevAvg != null && lastAvg !== prevAvg && (
+                      <span className={`ml-1 font-semibold ${lastAvg > prevAvg ? 'text-[var(--bad)]' : 'text-[var(--good)]'}`}>{lastAvg > prevAvg ? '▲' : '▼'} {Math.abs(Math.round((lastAvg - prevAvg) * 10) / 10)}m</span>
+                    )}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted">Last 8 weeks · all periods</p>
+              {trendPts.length === 0 ? (
+                <p className="py-10 text-center text-sm italic text-faint">Not enough data yet.</p>
+              ) : (
+                <svg viewBox={`0 0 ${TW} ${TH + 16}`} className="mt-2 w-full" role="img" aria-label="Average trip length by week">
+                  <defs>
+                    <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="var(--brand)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <line x1={PAD} x2={TW - PAD} y1={TH - PAD} y2={TH - PAD} stroke="var(--line)" />
+                  {trendArea && <path d={trendArea} fill="url(#trendFill)" />}
+                  <path d={trendPath} fill="none" stroke="var(--brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                  {trendPts.map((p) => (
+                    <g key={p.t.week}>
+                      <circle cx={p.x} cy={p.y} r="4" fill="var(--card)" stroke="var(--brand)" strokeWidth="2"><title>{`Week of ${weekLabel(p.t.week)} — avg ${p.t.avgMin}m over ${p.t.trips} trip${p.t.trips === 1 ? '' : 's'}`}</title></circle>
+                      <text x={p.x} y={p.y - 9} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--muted)">{p.t.avgMin}</text>
+                    </g>
+                  ))}
+                  {trend.map((t, i) => (i % 2 === trend.length % 2 ? null : (
+                    <text key={t.week} x={tx(i)} y={TH + 8} textAnchor="middle" fontSize="10" fill="var(--faint)">{weekLabel(t.week)}</text>
+                  )))}
+                </svg>
+              )}
+            </div>
+          </div>
+
+          {/* Overtime per teacher */}
+          <div className="shp-card mb-4 p-5">
+            <h3 className="text-sm font-bold text-ink">Overtime trips by teacher</h3>
+            <p className="mb-4 text-xs text-muted">Trips longer than the time limit (or the student&apos;s own bathroom limit). Excuse passes don&apos;t count.</p>
+            {overBars.length === 0 ? (
+              <p className="py-4 text-center text-sm italic text-faint">No overtime trips this period. 🎉</p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {overBars.map((o) => {
+                  const rate = Math.round((o.over / Math.max(1, o.trips)) * 100)
+                  return (
+                    <div key={o.name} className="flex items-center gap-3" title={`${o.name}: ${o.over} of ${o.trips} trips over the limit (${rate}%)`}>
+                      <span className="w-28 shrink-0 truncate text-xs font-medium text-ink">{o.name}</span>
+                      <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--card-sub)]"><div className="h-full rounded-full bg-[var(--bad)] transition-[width] duration-500" style={{ width: `${Math.max((o.over / maxOver) * 100, 4)}%` }} /></div>
+                      <span className="w-20 shrink-0 text-right text-xs tabular-nums text-muted"><b className="text-ink">{o.over}</b> · {rate}%</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -330,7 +454,7 @@ export default function ReportsPage() {
         ))}
 
         {loading ? (
-          <p className="text-sm text-gray-500">Loading…</p>
+          teachers.length > 0 ? <p className="text-sm text-muted">Refreshing…</p> : null
         ) : searching && studentSummaries.length === 0 ? (
           <p className="text-sm italic text-gray-500">No students match “{studentSearch}”.</p>
         ) : searching && visibleTeachers.length === 0 ? (

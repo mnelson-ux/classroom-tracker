@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
+import { toast } from '@/components/Toast'
 
 interface SettingRow {
   key: string
@@ -86,7 +87,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
     const data = await res.json()
     setResetting('')
     if (!res.ok) { setError(data.error ?? 'Reset failed'); return }
-    setResetMsg(data.message ?? 'Done')
+    setResetMsg(data.message ?? 'Done'); toast(data.message ?? 'Done')
     onRefresh()
     setTimeout(() => setResetMsg(''), 6000)
   }
@@ -106,7 +107,7 @@ export default function SettingsManager({ settings, token, school, onRefresh }: 
     })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setSaving(false); return }
-    setSaved(true); onRefresh(); setSaving(false)
+    toast('Settings saved'); setSaved(true); onRefresh(); setSaving(false)
     setTimeout(() => setSaved(false), 3000)
   }
 

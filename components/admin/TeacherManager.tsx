@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { SCHOOLS, schoolLabel } from '@/lib/schools'
 import type { Teacher, Room } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 interface Props {
   teachers: Teacher[]
@@ -35,7 +36,7 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
     const res = await fetch('/api/admin/teachers', { method: 'POST', headers, body: JSON.stringify({ ...form, room_id: form.room_id || null, school: addSchool }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setForm(emptyForm); setAddSchool(school); onRefresh(); setLoading(false)
+    toast(`Added ${form.name}`); setForm(emptyForm); setAddSchool(school); onRefresh(); setLoading(false)
   }
 
   // Toggle a teacher between "this school only" and "both schools".
@@ -58,7 +59,7 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
     const res = await fetch(`/api/admin/teachers/${editId}`, { method: 'PUT', headers, body: JSON.stringify(body) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setEditId(null); onRefresh(); setLoading(false)
+    toast('Teacher saved'); setEditId(null); onRefresh(); setLoading(false)
   }
 
   const handleToggle = async (id: string, active: boolean) => {
@@ -71,6 +72,7 @@ export default function TeacherManager({ teachers, rooms, token, school, onRefre
     setError('')
     const res = await fetch(`/api/admin/teachers/${id}`, { method: 'DELETE', headers })
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error ?? 'Delete failed'); return }
+    toast(`Deleted ${name}`)
     onRefresh()
   }
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Room } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 interface Props {
   rooms: Room[]
@@ -25,7 +26,7 @@ export default function RoomManager({ rooms, token, school, onRefresh }: Props) 
     const res = await fetch('/api/admin/rooms', { method: 'POST', headers, body: JSON.stringify({ name: newName, school }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error); setLoading(false); return }
-    setNewName(''); onRefresh(); setLoading(false)
+    toast(`Added room ${newName}`); setNewName(''); onRefresh(); setLoading(false)
   }
 
   const handleEdit = async (id: string) => {
@@ -37,7 +38,8 @@ export default function RoomManager({ rooms, token, school, onRefresh }: Props) 
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this room? Teachers assigned to it will be unassigned.')) return
-    await fetch(`/api/admin/rooms/${id}`, { method: 'DELETE', headers })
+    const r = await fetch(`/api/admin/rooms/${id}`, { method: 'DELETE', headers })
+    if (r.ok) toast('Room deleted'); else toast.error('Could not delete the room')
     onRefresh()
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { schoolLabel } from '@/lib/schools'
 import type { Student } from '@/lib/types'
+import { toast } from '@/components/Toast'
 
 interface Pair {
   id: string
@@ -34,7 +35,7 @@ export default function KeepApartManager({ students, token, school }: { students
     const res = await fetch('/api/admin/keep-apart', { method: 'POST', headers: h, body: JSON.stringify({ school, studentA: a, studentB: b }) })
     const data = await res.json()
     if (!res.ok) { setError(data.error ?? 'Could not add'); return }
-    setA(''); setB(''); load()
+    toast('Keep-apart pair added'); setA(''); setB(''); load()
   }
 
   const remove = async (id: string) => {

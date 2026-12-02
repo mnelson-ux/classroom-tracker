@@ -13,20 +13,21 @@ const config: Config = {
         serif: ['var(--font-sans)', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // ink/muted/faint/hairline/brand-ink/brand-soft read CSS variables so they flip in dark mode.
         brand: {
           DEFAULT: '#5b4be6',
-          ink: '#4a3cc9',
-          soft: '#ecebfd',
+          ink: 'var(--brand-ink)',
+          soft: 'var(--brand-soft)',
         },
-        ink: '#15161d',
-        muted: '#6a7080',
-        faint: '#9aa0ad',
-        hairline: '#e9ebf1',
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        faint: 'var(--faint)',
+        hairline: 'var(--line)',
         rail: '#141231',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(20,22,40,.04), 0 10px 30px -12px rgba(20,22,40,.14)',
-        'card-hi': '0 6px 14px rgba(20,22,40,.08), 0 26px 50px -18px rgba(20,22,40,.26)',
+        card: 'var(--shadow)',
+        'card-hi': 'var(--shadow-hi)',
       },
       keyframes: {
         rise: {

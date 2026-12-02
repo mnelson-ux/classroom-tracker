@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import CommandPalette, { type Command } from '@/components/CommandPalette'
+import { useStaffTheme } from '@/lib/theme'
 
 export interface RailItem {
   key: string
@@ -20,6 +22,7 @@ export default function Rail({
   logoHref,
   title,
   subtitle,
+  commands,
 }: {
   items: RailItem[]
   activeKey?: string
@@ -27,7 +30,46 @@ export default function Rail({
   logoHref?: string
   title?: string
   subtitle?: string
+  /** Extra ⌘K palette entries (e.g. students); the rail's own items are included automatically. */
+  commands?: Command[]
 }) {
+  const { theme, toggle: toggleTheme } = useStaffTheme()
+  const [palOpen, setPalOpen] = useState(false)
+
+  // ⌘K / Ctrl+K opens the palette from anywhere on a staff screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalOpen((o) => !o) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const sun = <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+  const moon = <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>
+  const searchIcon = <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+  const [isMac, setIsMac] = useState(true)
+  useEffect(() => { setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)) }, [])
+
+  const searchItem: RailItem = { key: '__search', label: `Search  ${isMac ? '⌘' : 'Ctrl+'}K`, icon: searchIcon, onClick: () => setPalOpen(true) }
+  const themeItem: RailItem = { key: '__theme', label: theme === 'dark' ? 'Light mode' : 'Dark mode', icon: theme === 'dark' ? sun : moon, onClick: toggleTheme }
+  const allItems = [searchItem, ...items]
+  const allBottom = [themeItem, ...(bottom ?? [])]
+
+  const paletteCommands = useMemo<Command[]>(() => {
+    const nav = (it: RailItem): Command => ({
+      id: `nav-${it.key}`, label: it.label, group: it.key === 'logout' ? 'Account' : 'Go to', icon: it.icon,
+      run: () => { if (it.href) window.location.href = it.href; else it.onClick?.() },
+    })
+    return [
+      ...items.map(nav),
+      ...(commands ?? []),
+      ...(bottom ?? []).filter((b) => b.key !== 'logout').map(nav),
+      { id: 'theme', label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', group: 'Preferences', icon: theme === 'dark' ? sun : moon, keywords: 'theme dark light appearance', run: toggleTheme },
+      ...(bottom ?? []).filter((b) => b.key === 'logout').map(nav),
+    ]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, bottom, commands, theme, toggleTheme])
   const railRef = useRef<HTMLElement | null>(null)
   const refs = useRef<Record<string, HTMLElement | null>>({})
   const rafRef = useRef<number | undefined>(undefined)
@@ -63,7 +105,7 @@ export default function Rail({
     const t = setTimeout(compute, 140)
     window.addEventListener('resize', compute)
     return () => { cancelAnimationFrame(id); clearTimeout(t); window.removeEventListener('resize', compute); if (rafRef.current) cancelAnimationFrame(rafRef.current) }
-  }, [compute, items.length])
+  }, [compute, allItems.length])
 
   const base = 'relative z-10 flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl py-2.5 pl-[28px] pr-4 text-sm font-medium transition-colors'
   const label = 'hidden md:inline md:opacity-0 md:transition-opacity md:duration-200 md:group-hover/rail:opacity-100'
@@ -118,15 +160,12 @@ export default function Rail({
             style={{ top: pill.top, left: pill.left, width: pill.w, height: pill.h, transition: glide ? 'top .5s cubic-bezier(.3,1.3,.4,1), left .5s cubic-bezier(.3,1.3,.4,1), width .35s ease, height .3s' : 'none' }} />
         )}
 
-        {items.map(render)}
+        {allItems.map(render)}
 
-        {bottom && bottom.length > 0 && (
-          <>
-            <div className="mx-1 my-1.5 hidden h-px shrink-0 bg-white/10 md:block" />
-            {bottom.map(render)}
-          </>
-        )}
+        <div className="mx-1 my-1.5 hidden h-px shrink-0 bg-white/10 md:block" />
+        {allBottom.map(render)}
       </aside>
+      <CommandPalette open={palOpen} onClose={() => setPalOpen(false)} commands={paletteCommands} />
     </>
   )
 }

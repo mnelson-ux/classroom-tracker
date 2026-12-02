@@ -7,6 +7,9 @@ import Rail from '@/components/Rail'
 import CheckoutPanel from '@/components/CheckoutPanel'
 import QueuePanel from '@/components/QueuePanel'
 import NursePass from '@/components/NursePass'
+import { toast } from '@/components/Toast'
+import { DashboardSkeleton } from '@/components/Skeleton'
+import type { Command } from '@/components/CommandPalette'
 import type { Student, Teacher, Checkout, QueueEntry } from '@/lib/types'
 
 type View = 'home' | 'today' | 'issue' | 'excuse' | 'feedback'
@@ -44,6 +47,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
   const [nurseBySchool, setNurseBySchool] = useState<Record<string, { out: number; waiting: number; oldest?: string | null }>>({})
   const [nursePass, setNursePass] = useState<{ token: string; school: string; name: string } | null>(null)
   const [todayList, setTodayList] = useState<Checkout[]>([])
+  const [daily, setDaily] = useState<{ date: string; trips: number }[]>([])
+  const [boardLoaded, setBoardLoaded] = useState(false)
   const [, setTick] = useState(0)
 
   const [search, setSearch] = useState('')
@@ -77,6 +82,11 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     if (Array.isArray(s)) setStudents(s)
     if (Array.isArray(t)) setTeachers(t)
     if (Array.isArray(c)) setActive(c)
+    setBoardLoaded(true)
+
+    // Trips per day, last 14 days — feeds the dashboard sparkline.
+    fetch(admin ? `/api/stats/daily?ts=${Date.now()}` : `/api/stats/daily?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Array.isArray(d.days)) setDaily(d.days) }).catch(() => {})
 
     // Today's checkouts (most recent first) — whole district for admins.
     fetch(admin ? `/api/today?ts=${Date.now()}` : `/api/today?school=${sc}&ts=${Date.now()}`, { headers: authHeaders, cache: 'no-store' })
@@ -103,13 +113,14 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     const res = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'go', school }) })
     const data = await res.json()
     if (!res.ok) { setMsg({ text: data.error ?? 'Could not create the pass', ok: false }); return }
-    if (data.state === 'out') { setNursePass({ token: data.token, school, name: name?.trim() || 'Student' }); setStudentId(''); setSearch(''); loadBoard(school) }
+    if (data.state === 'out') { setNursePass({ token: data.token, school, name: name?.trim() || 'Student' }); setStudentId(''); setSearch(''); loadBoard(school); toast('Nurse pass created') }
     else setMsg({ text: `The nurse is at capacity right now (${data.waiting ?? 0} waiting). Please try again shortly.`, ok: false })
   }
 
 
   const leaveQueue = async (id: string) => {
-    await fetch(`/api/queue?id=${id}`, { method: 'DELETE' })
+    const r = await fetch(`/api/queue?id=${id}`, { method: 'DELETE' })
+    if (r.ok) toast('Removed from the waiting line'); else toast.error('Could not remove from the line')
     loadBoard(school)
   }
 
@@ -120,16 +131,19 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     const m = parseInt(input, 10)
     if (!Number.isFinite(m) || m < 0 || m > 600) { window.alert('Enter a number of minutes (0–600).'); return }
     const res = await fetch('/api/teacher/adjust-time', { method: 'POST', headers: authHeaders, body: JSON.stringify({ checkoutId: id, minutes: m }) })
-    if (!res.ok) { const d = await res.json().catch(() => ({})); window.alert(d.error ?? 'Could not update'); return }
+    if (!res.ok) { const d = await res.json().catch(() => ({})); toast.error(d.error ?? 'Could not update the time'); return }
+    toast(`Time updated to ${m} min`)
     loadBoard(school)
   }
 
   const clearNurse = async (sc: string) => {
-    await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'clear_all', school: sc }) })
+    const r = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'clear_all', school: sc }) })
+    if (r.ok) toast('Nurse visits cleared'); else toast.error('Could not clear nurse visits')
     loadBoard(school)
   }
   const checkInNurse = async (sc: string) => {
-    await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'checkin_one', school: sc }) })
+    const r = await fetch('/api/nurse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ action: 'checkin_one', school: sc }) })
+    if (r.ok) toast('Cleared one nurse visit'); else toast.error('Could not clear the visit')
     loadBoard(school)
   }
 
@@ -157,6 +171,18 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     return students.filter((s) => !q || nameMatches(s.name, q))
   }, [students, search])
 
+  const selNameFor = (id: string) => students.find((s) => s.id === id)?.name
+
+  // ⌘K palette: quick actions + every student (→ Issue Pass, pre-selected).
+  const paletteCommands = useMemo<Command[]>(() => [
+    { id: 'act-issue', label: 'Issue a pass', group: 'Actions', keywords: 'new pass hall', run: () => setView('issue') },
+    { id: 'act-excuse', label: 'Excuse a student', group: 'Actions', keywords: 'late kept', run: () => setView('excuse') },
+    ...students.map((st) => ({
+      id: `stu-${st.id}`, label: st.name, group: 'Students', hint: 'Issue pass →',
+      run: () => { setStudentId(st.id); setSearch(''); setMsg(null); setView('issue') },
+    })),
+  ], [students])
+
   const issuePass = async () => {
     if (!studentId) { setMsg({ text: 'Choose a student first', ok: false }); return }
     let location = ''
@@ -174,7 +200,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     const res = await fetch('/api/teacher/pass', { method: 'POST', headers: authHeaders, body: JSON.stringify({ studentId, location, destinationTeacherId, reason }) })
     const data = await res.json()
     if (!res.ok) { setMsg({ text: data.error ?? 'Failed', ok: false }); return }
-    setMsg({ text: 'Pass issued', ok: true }); setStudentId(''); setSearch(''); loadBoard(school)
+    toast(`Pass issued${selNameFor(studentId) ? ` to ${selNameFor(studentId)}` : ''} · ${location}`)
+    setMsg(null); setStudentId(''); setSearch(''); loadBoard(school)
   }
 
   const logExcuse = async () => {
@@ -182,11 +209,13 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     const res = await fetch('/api/teacher/excuse', { method: 'POST', headers: authHeaders, body: JSON.stringify({ studentId: exStudentId, kind: exKind, reason: exReason.trim() }) })
     const data = await res.json()
     if (!res.ok) { setExMsg({ text: data.error ?? 'Failed', ok: false }); return }
-    setExMsg({ text: 'Excuse pass issued — the student can show it from “Show My Pass”', ok: true }); setExStudentId(''); setExReason(''); loadBoard(school)
+    toast('Excuse pass issued — the student can show it from “Show My Pass”')
+    setExMsg(null); setExStudentId(''); setExReason(''); loadBoard(school)
   }
 
   const closePass = async (checkoutId: string, confirmArrival: boolean) => {
-    await fetch('/api/teacher/pass', { method: 'PATCH', headers: authHeaders, body: JSON.stringify({ checkoutId, confirmArrival }) })
+    const r = await fetch('/api/teacher/pass', { method: 'PATCH', headers: authHeaders, body: JSON.stringify({ checkoutId, confirmArrival }) })
+    if (r.ok) toast(confirmArrival ? 'Arrival confirmed' : 'Checked in'); else toast.error('Could not update the pass')
     loadBoard(school)
   }
 
@@ -195,11 +224,17 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
     const res = await fetch('/api/teacher/feedback', { method: 'POST', headers: authHeaders, body: JSON.stringify({ type: fbType, message: fbMessage }) })
     const data = await res.json()
     if (!res.ok) { setFbMsg({ text: data.error ?? 'Failed to send', ok: false }); return }
-    setFbMsg({ text: 'Sent to admin — thank you!', ok: true }); setFbMessage('')
+    toast('Sent to admin — thank you!'); setFbMsg(null); setFbMessage('')
   }
 
   if (!ready) {
-    return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-[#5b4be6]" /></div>
+    return (
+      <div className="flex min-h-screen flex-col md:flex-row">
+        <div className="hidden md:block md:w-[76px] md:shrink-0" aria-hidden />
+        <div aria-hidden className="fixed inset-y-0 left-0 hidden w-[76px] bg-[linear-gradient(180deg,#221e52,#14112f)] md:block" />
+        <main className="flex-1 px-4 py-6 md:px-8"><DashboardSkeleton /></main>
+      </div>
+    )
   }
 
   const isAdmin = !!me?.isAdmin
@@ -262,6 +297,7 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
         activeKey={view}
         title={isAdmin ? 'Staff Tools' : 'Teacher Tools'}
         subtitle={me?.name ?? undefined}
+        commands={paletteCommands}
         items={[
           { key: 'home', label: 'Check Out & Board', icon: icons.board, onClick: () => setView('home') },
           { key: 'today', label: "Today's List", icon: icons.today, onClick: () => setView('today') },
@@ -289,7 +325,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
             </div>
           )}
           <div key={view} className="view-anim">
-          {view === 'home' && (
+          {view === 'home' && !boardLoaded && <DashboardSkeleton />}
+          {view === 'home' && boardLoaded && (
             <>
               {/* Hero banner */}
               <section className="shp-card co-wash mb-5 overflow-hidden p-6">
@@ -330,7 +367,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
                 </div>
                 <div className="shp-card hover-lift flex items-center gap-3 p-4">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--good-soft)] text-[var(--good)]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 12h4l3 8 4-16 3 8h4" /></svg></span>
-                  <div><div className="text-xs font-medium text-muted">Trips today</div><div className="text-2xl font-bold tabular-nums text-ink">{todayList.length}</div></div>
+                  <div className="min-w-0 flex-1"><div className="text-xs font-medium text-muted">Trips today</div><div className="text-2xl font-bold tabular-nums text-ink">{todayList.length}</div></div>
+                  <Sparkline days={daily} />
                 </div>
                 <div className="shp-card hover-lift col-span-2 flex items-center gap-3 p-4 sm:col-span-1">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--warn-soft)] text-[var(--warn)]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
@@ -590,5 +628,32 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
           onClose={() => { setNursePass(null); loadBoard(school) }} />
       )}
     </div>
+  )
+}
+
+// 14-day trips sparkline for the "Trips today" card. Today's point is highlighted.
+function Sparkline({ days }: { days: { date: string; trips: number }[] }) {
+  if (days.length < 2) return null
+  const W = 84, H = 34, P = 3
+  const max = Math.max(1, ...days.map((d) => d.trips))
+  const x = (i: number) => P + (i * (W - P * 2)) / (days.length - 1)
+  const y = (v: number) => H - P - (v / max) * (H - P * 2)
+  const line = days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d.trips).toFixed(1)}`).join(' ')
+  const area = `${line} L${x(days.length - 1).toFixed(1)},${H} L${x(0).toFixed(1)},${H} Z`
+  const last = days[days.length - 1]
+  const total = days.reduce((a, d) => a + d.trips, 0)
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="shrink-0 overflow-visible" role="img" aria-label={`${total} trips over the last 14 days`}>
+      <title>{`Last 14 days: ${total} trips`}</title>
+      <defs>
+        <linearGradient id="sparkFill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="var(--good)" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill="url(#sparkFill)" />
+      <path d={line} fill="none" stroke="var(--good)" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(days.length - 1)} cy={y(last.trips)} r="2.8" fill="var(--good)" stroke="var(--card)" strokeWidth="1.5" />
+    </svg>
   )
 }
