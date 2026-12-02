@@ -60,8 +60,6 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   useOvertimeAlert(overtime)
   useWakeLock()
 
-  // Sit exactly on the visible screen (iPad keyboard can leave the page scrolled).
-  const viewportBox = useVisibleViewport()
 
   // Teacher-issued passes are always blue; otherwise color by destination.
   // Bathroom is a true yellow with dark text (white on yellow can't be read
@@ -76,6 +74,8 @@ export default function GreenScreen({ checkout, student, teacher, onCheckedIn, a
   }
   const staffIssued = checkout.pass_type === 'teacher_issued' || checkout.pass_type === 'excuse'
   const theme = staffIssued ? THEMES.staff : THEMES[checkout.location] ?? { ...THEMES.Office, icon: '📍' }
+  // Sit exactly on the visible screen (iPad keyboard can leave the page scrolled).
+  const viewportBox = useVisibleViewport(theme.to)
   const glassVars = { '--pass-glass': theme.glass, '--pass-edge': theme.edge } as React.CSSProperties
   const limitPct = alertMinutes > 0 ? Math.min(100, (elapsedSec / (alertMinutes * 60)) * 100) : null
 
