@@ -454,7 +454,8 @@ export default function TeacherTools({ token, onLogout, initialSchool }: { token
               {isAll ? (
                 SCHOOLS.some((sc) => (queueBySchool[sc.id]?.length ?? 0) > 0) && (
                   <div className="mt-8 grid gap-4 md:grid-cols-2">
-                    {SCHOOLS.map((sc) => {
+                    {/* Match the board order: Middle School left, High School right. */}
+                    {[...SCHOOLS].sort((a, b) => (a.id === 'ms' ? -1 : b.id === 'ms' ? 1 : 0)).map((sc) => {
                       const q = queueBySchool[sc.id] ?? []
                       return q.length === 0 ? (
                         <div key={sc.id} className="rounded-2xl border border-dashed border-gray-200 bg-white/50 p-5">
