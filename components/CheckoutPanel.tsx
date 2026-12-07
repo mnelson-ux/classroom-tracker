@@ -174,7 +174,7 @@ export default function CheckoutPanel({ students, teachers, activeCheckouts, onC
       if (data.inQueue || data.queueFull || data.protectedTime) { flash(data.error, 'warn'); setShowPin(false); return null }
       return data.error ?? 'Checkout failed'
     }
-    if (selectedStudent) onCheckoutSuccess(data.checkout, selectedStudent)
+    if (selectedStudent) onCheckoutSuccess(data.checkout, { ...selectedStudent, bathroom_limit_minutes: data.bathroomLimit ?? null })
     setQueued(null); setQueueReady(false)
     resetForm()
     return null
