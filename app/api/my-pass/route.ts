@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (!studentId || !pin) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
 
   const { data: student } = await supabaseAdmin
-    .from('students').select('id, name, pin_hash').eq('id', studentId).eq('active', true).single()
+    .from('students').select('id, name, pin_hash, bathroom_limit_minutes').eq('id', studentId).eq('active', true).single()
   if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 })
 
   const throttleKey = `pin:${studentId}`
@@ -31,5 +31,5 @@ export async function POST(request: Request) {
     .limit(1)
     .maybeSingle()
 
-  return NextResponse.json({ pass: pass ?? null }, { headers: { 'Cache-Control': 'no-store' } })
+  return NextResponse.json({ pass: pass ?? null, bathroomLimit: student.bathroom_limit_minutes ?? null }, { headers: { 'Cache-Control': 'no-store' } })
 }

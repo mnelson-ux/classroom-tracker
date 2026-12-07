@@ -31,7 +31,7 @@ export default function MyPassModal({
     const data = await res.json()
     if (!res.ok) return data.error ?? 'Something went wrong'
     if (!data.pass) return 'You have no active pass right now.'
-    if (selected) onFound(data.pass, selected)
+    if (selected) onFound(data.pass, { ...selected, bathroom_limit_minutes: data.bathroomLimit ?? null })
     return null
   }
 

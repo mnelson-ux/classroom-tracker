@@ -25,6 +25,18 @@ function useClock() {
   return time
 }
 
+// Minutes a pass may run before the timer turns red and the tone sounds.
+// Bathroom passes use the student's own limit, else the school's Daily Bathroom
+// Time Limit (Admin → Settings); other passes use the Overtime Alert setting.
+function passLimitMinutes(location: string, student: Student, settings: Settings): number {
+  const n = (v: string | number | null | undefined, fallback: number) => {
+    const x = typeof v === 'number' ? v : parseInt(v ?? '')
+    return Number.isFinite(x) ? x : fallback
+  }
+  if (location.toLowerCase().includes('bath')) return n(student.bathroom_limit_minutes, n(settings.time_limit_minutes, 10))
+  return n(settings.overtime_alert_minutes, 15)
+}
+
 export default function SchoolHomePage() {
   const params = useParams()
   const school = String(params.school ?? '')
@@ -124,7 +136,7 @@ export default function SchoolHomePage() {
       {greenScreen && (
         <GreenScreen checkout={greenScreen.checkout} student={greenScreen.student}
           teacher={teacherForGreenScreen} onCheckedIn={() => setGreenScreen(null)}
-          alertMinutes={parseInt(settings.overtime_alert_minutes ?? '15')} />
+          alertMinutes={passLimitMinutes(greenScreen.checkout.location, greenScreen.student, settings)} />
       )}
 
       {/* Hidden (not unmounted) while a pass is up, so nothing can peek out

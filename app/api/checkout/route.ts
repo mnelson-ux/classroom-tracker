@@ -215,5 +215,7 @@ export async function POST(request: Request) {
   // They're out now — clear them from any waiting line.
   await supabaseAdmin.from('pass_queue').delete().eq('student_id', studentId).eq('school', student.school)
 
-  return NextResponse.json({ success: true, checkout })
+  // The student's own bathroom limit (may be an accommodation), sent only after
+  // their PIN checks out, so their pass can time against it.
+  return NextResponse.json({ success: true, checkout, bathroomLimit: student.bathroom_limit_minutes ?? null })
 }
